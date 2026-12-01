@@ -1,0 +1,1724 @@
+{
+  "generated_at": "2026-12-01T03:56:21.775475+00:00",
+  "catalog_titles": true,
+  "baseline": "moderate",
+  "total_required": 158,
+  "summary": {
+    "met": 7,
+    "partial": 1,
+    "gap": 150,
+    "compliance_pct": 4.4
+  },
+  "priorities": [
+    {
+      "control_id": "AC-11",
+      "title": "Device Lock",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Lock screens automatically after 15 minutes of inactivity."
+    },
+    {
+      "control_id": "AC-17",
+      "title": "Remote Access",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require multifactor authentication and encryption for all remote access, including VPN and remote desktop."
+    },
+    {
+      "control_id": "AC-19",
+      "title": "Access Control for Mobile Devices",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require a PIN or passcode and remote wipe on phones and tablets that reach organizational data."
+    },
+    {
+      "control_id": "AC-3",
+      "title": "Access Enforcement",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure files and shares are readable only by the staff who need them for their job."
+    },
+    {
+      "control_id": "AC-8",
+      "title": "System Use Notification",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Show an approved use notice on the sign-in screen before anyone logs in."
+    },
+    {
+      "control_id": "IA-2",
+      "title": "Identification and Authentication (Organizational Users)",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require multifactor authentication for all staff, and especially for administrators."
+    },
+    {
+      "control_id": "IA-4",
+      "title": "Identifier Management",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Give every person their own named account; retire shared logins."
+    },
+    {
+      "control_id": "AC-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-12",
+      "title": "Session Termination",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-14",
+      "title": "Permitted Actions Without Identification or Authentication",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    }
+  ],
+  "gaps": [
+    {
+      "control_id": "AC-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-11",
+      "title": "Device Lock",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Lock screens automatically after 15 minutes of inactivity."
+    },
+    {
+      "control_id": "AC-12",
+      "title": "Session Termination",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-14",
+      "title": "Permitted Actions Without Identification or Authentication",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-16",
+      "title": "Security and Privacy Attributes",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-17",
+      "title": "Remote Access",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require multifactor authentication and encryption for all remote access, including VPN and remote desktop."
+    },
+    {
+      "control_id": "AC-18",
+      "title": "Wireless Access",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-19",
+      "title": "Access Control for Mobile Devices",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require a PIN or passcode and remote wipe on phones and tablets that reach organizational data."
+    },
+    {
+      "control_id": "AC-2",
+      "title": "Account Management",
+      "status": "MET",
+      "confidence": 0.85,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "PWD-001",
+        "ADG-001",
+        "ADS-001"
+      ],
+      "recommendation": "In place - keep it that way: review every user account quarterly and disable accounts for people who have left."
+    },
+    {
+      "control_id": "AC-20",
+      "title": "Use of External Systems",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-21",
+      "title": "Information Sharing",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-3",
+      "title": "Access Enforcement",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure files and shares are readable only by the staff who need them for their job."
+    },
+    {
+      "control_id": "AC-4",
+      "title": "Information Flow Enforcement",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-5",
+      "title": "Separation of Duties",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Document who may access which systems, and review those permissions regularly."
+    },
+    {
+      "control_id": "AC-6",
+      "title": "Least Privilege",
+      "status": "MET",
+      "confidence": 0.87,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4672-001",
+        "ADG-001"
+      ],
+      "recommendation": "In place - keep it that way: remove administrator rights from day-to-day accounts; give admins a separate account for admin work."
+    },
+    {
+      "control_id": "AC-7",
+      "title": "Unsuccessful Logon Attempts",
+      "status": "MET",
+      "confidence": 0.92,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4625-001",
+        "EVT-4740-001",
+        "BF-001",
+        "PWD-002"
+      ],
+      "recommendation": "In place - keep it that way: lock an account automatically after five failed sign-in attempts."
+    },
+    {
+      "control_id": "AC-8",
+      "title": "System Use Notification",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Show an approved use notice on the sign-in screen before anyone logs in."
+    },
+    {
+      "control_id": "AU-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-10",
+      "title": "Non-repudiation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-11",
+      "title": "Audit Record Retention",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep security logs for at least one year."
+    },
+    {
+      "control_id": "AU-12",
+      "title": "Audit Record Generation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-2",
+      "title": "Event Logging",
+      "status": "MET",
+      "confidence": 0.71,
+      "risk_score": 0.4,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4672-001"
+      ],
+      "recommendation": "In place - keep it that way: turn on security auditing for sign-ins, privilege use and policy changes on every server."
+    },
+    {
+      "control_id": "AU-3",
+      "title": "Content of Audit Records",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure log entries record who, what, when and from where."
+    },
+    {
+      "control_id": "AU-4",
+      "title": "Audit Log Storage Capacity",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-5",
+      "title": "Response to Audit Logging Process Failures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-6",
+      "title": "Audit Record Review, Analysis, and Reporting",
+      "status": "MET",
+      "confidence": 0.78,
+      "risk_score": 0.4,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4625-001",
+        "EVT-4740-001",
+        "BF-001",
+        "PWD-002"
+      ],
+      "recommendation": "In place - keep it that way: have someone review security logs weekly, or forward them to a service that reviews them for you."
+    },
+    {
+      "control_id": "AU-7",
+      "title": "Audit Record Reduction and Report Generation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-8",
+      "title": "Time Stamps",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+    },
+    {
+      "control_id": "AU-9",
+      "title": "Protection of Audit Information",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect logs from deletion by sending a copy to storage that ordinary admins cannot erase."
+    },
+    {
+      "control_id": "CM-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-10",
+      "title": "Software Usage Restrictions",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-11",
+      "title": "User-installed Software",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-2",
+      "title": "Baseline Configuration",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Write down a known-good configuration for servers and workstations and keep it current."
+    },
+    {
+      "control_id": "CM-3",
+      "title": "Configuration Change Control",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-4",
+      "title": "Impact Analyses",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-5",
+      "title": "Access Restrictions for Change",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CM-6",
+      "title": "Configuration Settings",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Apply a hardening baseline such as the CIS Benchmarks to Windows systems."
+    },
+    {
+      "control_id": "CM-7",
+      "title": "Least Functionality",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn off services, features and ports that the organization does not actually use."
+    },
+    {
+      "control_id": "CM-8",
+      "title": "System Component Inventory",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep an up-to-date inventory of every computer, server and device on the network."
+    },
+    {
+      "control_id": "CM-9",
+      "title": "Configuration Management Plan",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 7.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Control and document changes to system configuration."
+    },
+    {
+      "control_id": "CP-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-10",
+      "title": "System Recovery and Reconstitution",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Document and rehearse how the organization gets back online after ransomware or hardware failure."
+    },
+    {
+      "control_id": "CP-2",
+      "title": "Contingency Plan",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-3",
+      "title": "Contingency Training",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-4",
+      "title": "Contingency Plan Testing",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-6",
+      "title": "Alternate Storage Site",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-7",
+      "title": "Alternate Processing Site",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-8",
+      "title": "Telecommunications Services",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Plan and practice how the organization keeps operating after an outage."
+    },
+    {
+      "control_id": "CP-9",
+      "title": "System Backup",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.7,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Back up critical data daily, keep one copy offline, and test a restore every quarter."
+    },
+    {
+      "control_id": "IA-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IA-11",
+      "title": "Re-authentication",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IA-2",
+      "title": "Identification and Authentication (Organizational Users)",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require multifactor authentication for all staff, and especially for administrators."
+    },
+    {
+      "control_id": "IA-3",
+      "title": "Device Identification and Authentication",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IA-4",
+      "title": "Identifier Management",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Give every person their own named account; retire shared logins."
+    },
+    {
+      "control_id": "IA-5",
+      "title": "Authenticator Management",
+      "status": "MET",
+      "confidence": 0.91,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "PWD-001"
+      ],
+      "recommendation": "In place - keep it that way: require passphrases of at least 12 characters and check them against known breached password lists."
+    },
+    {
+      "control_id": "IA-6",
+      "title": "Authentication Feedback",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IA-7",
+      "title": "Cryptographic Module Authentication",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IA-8",
+      "title": "Identification and Authentication (Non-organizational Users)",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.6,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Make sure every person and service proves who they are before gaining access."
+    },
+    {
+      "control_id": "IR-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "IR-2",
+      "title": "Incident Response Training",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "IR-3",
+      "title": "Incident Response Testing",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "IR-4",
+      "title": "Incident Handling",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Write a one-page incident response plan that says who to call and what to do first."
+    },
+    {
+      "control_id": "IR-5",
+      "title": "Incident Monitoring",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "IR-6",
+      "title": "Incident Reporting",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Know in advance which incidents must be reported, to whom, and within what deadline."
+    },
+    {
+      "control_id": "IR-7",
+      "title": "Incident Response Assistance",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "IR-8",
+      "title": "Incident Response Plan",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.6,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Prepare, in writing, for how to detect, report and recover from a security incident."
+    },
+    {
+      "control_id": "MA-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MA-2",
+      "title": "Controlled Maintenance",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MA-3",
+      "title": "Maintenance Tools",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MA-4",
+      "title": "Nonlocal Maintenance",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MA-5",
+      "title": "Maintenance Personnel",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MA-6",
+      "title": "Timely Maintenance",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Control who performs maintenance on systems and keep a record of it."
+    },
+    {
+      "control_id": "MP-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "MP-2",
+      "title": "Media Access",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "MP-3",
+      "title": "Media Marking",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "MP-4",
+      "title": "Media Storage",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "MP-5",
+      "title": "Media Transport",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "MP-6",
+      "title": "Media Sanitization",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Wipe or destroy drives before disposing of or donating old equipment."
+    },
+    {
+      "control_id": "MP-7",
+      "title": "Media Use",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 5.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Protect, label and securely dispose of storage media and paper records."
+    },
+    {
+      "control_id": "PE-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-10",
+      "title": "Emergency Shutoff",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-11",
+      "title": "Emergency Power",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-12",
+      "title": "Emergency Lighting",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-13",
+      "title": "Fire Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-14",
+      "title": "Environmental Controls",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-15",
+      "title": "Water Damage Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-16",
+      "title": "Delivery and Removal",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-17",
+      "title": "Alternate Work Site",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-2",
+      "title": "Physical Access Authorizations",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-3",
+      "title": "Physical Access Control",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-4",
+      "title": "Access Control for Transmission",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-5",
+      "title": "Access Control for Output Devices",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-6",
+      "title": "Monitoring Physical Access",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-8",
+      "title": "Visitor Access Records",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PE-9",
+      "title": "Power Equipment and Cabling",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Keep servers and network gear in a locked room with controlled access."
+    },
+    {
+      "control_id": "PL-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 3.8,
+      "risk_level": "LOW",
+      "evidence": [],
+      "recommendation": "Maintain a written security plan and acceptable use rules."
+    },
+    {
+      "control_id": "PL-2",
+      "title": "System Security and Privacy Plans",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 3.8,
+      "risk_level": "LOW",
+      "evidence": [],
+      "recommendation": "Maintain a written security plan and acceptable use rules."
+    },
+    {
+      "control_id": "PL-4",
+      "title": "Rules of Behavior",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 3.8,
+      "risk_level": "LOW",
+      "evidence": [],
+      "recommendation": "Maintain a written security plan and acceptable use rules."
+    },
+    {
+      "control_id": "PL-8",
+      "title": "Security and Privacy Architectures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 3.8,
+      "risk_level": "LOW",
+      "evidence": [],
+      "recommendation": "Maintain a written security plan and acceptable use rules."
+    },
+    {
+      "control_id": "PS-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-2",
+      "title": "Position Risk Designation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-3",
+      "title": "Personnel Screening",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-4",
+      "title": "Personnel Termination",
+      "status": "PARTIAL",
+      "confidence": 0.61,
+      "risk_score": 2.8,
+      "risk_level": "LOW",
+      "evidence": [
+        "ADS-001"
+      ],
+      "recommendation": "Partially in place - finish and document it: disable all accounts and collect equipment on an employee's or volunteer's last day."
+    },
+    {
+      "control_id": "PS-5",
+      "title": "Personnel Transfer",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-6",
+      "title": "Access Agreements",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-7",
+      "title": "External Personnel Security",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "PS-8",
+      "title": "Personnel Sanctions",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Screen staff appropriately and remove access promptly when roles change."
+    },
+    {
+      "control_id": "RA-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Identify your most sensitive data and the realistic threats to it, in writing."
+    },
+    {
+      "control_id": "RA-2",
+      "title": "Security Categorization",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Identify your most sensitive data and the realistic threats to it, in writing."
+    },
+    {
+      "control_id": "RA-3",
+      "title": "Risk Assessment",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Identify your most sensitive data and the realistic threats to it, in writing."
+    },
+    {
+      "control_id": "RA-4",
+      "title": "Risk Assessment Update",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Identify your most sensitive data and the realistic threats to it, in writing."
+    },
+    {
+      "control_id": "RA-5",
+      "title": "Vulnerability Monitoring and Scanning",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Run a vulnerability scan monthly and fix anything rated high or critical."
+    },
+    {
+      "control_id": "SA-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-10",
+      "title": "Developer Configuration Management",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-11",
+      "title": "Developer Testing and Evaluation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-15",
+      "title": "Development Process, Standards, and Tools",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-16",
+      "title": "Developer-provided Training",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-17",
+      "title": "Developer Security and Privacy Architecture and Design",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-2",
+      "title": "Allocation of Resources",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-3",
+      "title": "System Development Life Cycle",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-4",
+      "title": "Acquisition Process",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-5",
+      "title": "System Documentation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-8",
+      "title": "Security and Privacy Engineering Principles",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SA-9",
+      "title": "External System Services",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 6.2,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Set security expectations for vendors and the software you buy."
+    },
+    {
+      "control_id": "SC-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-10",
+      "title": "Network Disconnect",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-12",
+      "title": "Cryptographic Key Establishment and Management",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-13",
+      "title": "Cryptographic Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Use current, supported encryption; retire anything relying on SHA-1, DES or RC4."
+    },
+    {
+      "control_id": "SC-15",
+      "title": "Collaborative Computing Devices and Applications",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-16",
+      "title": "Transmission of Security and Privacy Attributes",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-17",
+      "title": "Public Key Infrastructure Certificates",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-18",
+      "title": "Mobile Code",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-19",
+      "title": "Voice Over Internet Protocol",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-2",
+      "title": "Separation of System and User Functionality",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-20",
+      "title": "Secure Name/Address Resolution Service (Authoritative Source)",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-21",
+      "title": "Secure Name/Address Resolution Service (Recursive or Caching Resolver)",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-22",
+      "title": "Architecture and Provisioning for Name/Address Resolution Service",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-23",
+      "title": "Session Authenticity",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-24",
+      "title": "Fail in Known State",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-28",
+      "title": "Protection of Information at Rest",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Turn on full-disk encryption (BitLocker) for laptops and servers holding sensitive records."
+    },
+    {
+      "control_id": "SC-3",
+      "title": "Security Function Isolation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-39",
+      "title": "Process Isolation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-4",
+      "title": "Information in Shared System Resources",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-5",
+      "title": "Denial-of-service Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Protect data in transit and at rest, and separate systems that do not need to talk."
+    },
+    {
+      "control_id": "SC-7",
+      "title": "Boundary Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Put a firewall between the internet and internal systems, and close ports nothing uses."
+    },
+    {
+      "control_id": "SC-8",
+      "title": "Transmission Confidentiality and Integrity",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Require HTTPS and encrypted directory connections so credentials never travel in clear text."
+    },
+    {
+      "control_id": "SI-1",
+      "title": "Policy and Procedures",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-10",
+      "title": "Information Input Validation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-11",
+      "title": "Error Handling",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-12",
+      "title": "Information Management and Retention",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Delete records you no longer need; data you do not keep cannot be stolen."
+    },
+    {
+      "control_id": "SI-16",
+      "title": "Memory Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-2",
+      "title": "Flaw Remediation",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Enable automatic updates and install security patches within 30 days of release."
+    },
+    {
+      "control_id": "SI-3",
+      "title": "Malicious Code Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Run supported antivirus or endpoint protection on every machine and confirm it is reporting in."
+    },
+    {
+      "control_id": "SI-4",
+      "title": "System Monitoring",
+      "status": "MET",
+      "confidence": 0.74,
+      "risk_score": 0.4,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4625-001",
+        "EVT-4740-001",
+        "BF-001",
+        "PWD-002"
+      ],
+      "recommendation": "In place - keep it that way: enable alerting for unusual sign-ins and privilege changes so someone finds out quickly."
+    },
+    {
+      "control_id": "SI-5",
+      "title": "Security Alerts, Advisories, and Directives",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-6",
+      "title": "Security and Privacy Function Verification",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-7",
+      "title": "Software, Firmware, and Information Integrity",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    },
+    {
+      "control_id": "SI-8",
+      "title": "Spam Protection",
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 8.1,
+      "risk_level": "HIGH",
+      "evidence": [],
+      "recommendation": "Keep systems patched, protected from malware, and monitored for problems."
+    }
+  ]
+}

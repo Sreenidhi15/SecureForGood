@@ -230,6 +230,12 @@ hermetic: no API key, no network, no Windows dependency.
 
 ## Sample Output
 
+A complete report from a real run is committed under
+[`samples/`](samples/) - both the
+[PDF](samples/sample_audit_report.pdf) and the
+[JSON](samples/sample_audit_report.json), generated with `--offline`
+from the scanners' mock findings.
+
 **Finding (Phase 2)**
 ```json
 {
@@ -282,6 +288,7 @@ SecureForGood/
 ├── phase4/            Gap analysis, risk scoring, remediation guidance
 ├── phase5/            Pipeline orchestrator (agentic and offline modes)
 ├── phase6/            JSON + PDF intelligence reports
+├── samples/           A committed example report (PDF + JSON)
 ├── tests/             Pytest suite, including an end-to-end pipeline test
 ├── .github/workflows/ CI: tests on 3.10-3.12 + offline pipeline smoke test
 ├── data/              Generated databases and findings (git-ignored)
