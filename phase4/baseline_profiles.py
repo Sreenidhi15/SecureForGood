@@ -8,7 +8,7 @@ gap analysis.
 Source: NIST SP 800-53B (Control Baselines for Information Systems)
 """
 
-# Low impact baseline — minimum controls for low-risk systems
+# Low impact baseline - minimum controls for low-risk systems
 LOW_BASELINE = {
     "AC-1", "AC-2", "AC-3", "AC-7", "AC-8", "AC-14", "AC-17", "AC-18", "AC-19", "AC-20",
     "AU-1", "AU-2", "AU-3", "AU-6", "AU-8", "AU-9", "AU-11", "AU-12",
@@ -27,7 +27,7 @@ LOW_BASELINE = {
     "SI-1", "SI-2", "SI-3", "SI-4", "SI-5", "SI-12",
 }
 
-# Moderate impact baseline — adds controls for systems handling sensitive data
+# Moderate impact baseline - adds controls for systems handling sensitive data
 MODERATE_BASELINE = LOW_BASELINE | {
     "AC-4", "AC-5", "AC-6", "AC-11", "AC-12", "AC-16", "AC-21",
     "AU-4", "AU-5", "AU-7", "AU-10",
@@ -46,7 +46,7 @@ MODERATE_BASELINE = LOW_BASELINE | {
     "SI-6", "SI-7", "SI-8", "SI-10", "SI-11", "SI-16",
 }
 
-# High impact baseline — adds controls for critical national security systems
+# High impact baseline - adds controls for critical national security systems
 HIGH_BASELINE = MODERATE_BASELINE | {
     "AC-2", "AC-6", "AC-17", "AC-18",
     "AU-9", "AU-10", "AU-14",

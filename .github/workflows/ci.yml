@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install offline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-offline.txt
+
+      - name: Run test suite
+        run: python -m pytest
+
+  pipeline:
+    name: Offline pipeline smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install offline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-offline.txt
+
+      # No OPENAI_API_KEY is set anywhere in this job: the offline pipeline
+      # must complete without one, and without any network access.
+      - name: Run the full pipeline offline
+        run: python phase5/orchestrator.py --offline --baseline moderate --output reports/
+
+      - name: Check that a report was produced
+        run: |
+          ls -l reports/
+          test -n "$(find reports -name 'audit_report_*.pdf' -size +2k)"
+
+      - name: Upload generated report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: reports/

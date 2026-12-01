@@ -1,0 +1,28 @@
+# SecureForGood - Python dependencies
+# Install with:  pip install -r requirements.txt
+
+# --- Core ---------------------------------------------------------------
+pydantic>=2.0
+python-dotenv>=1.0
+
+# --- Phase 2: Windows scanning (Windows only; mock mode elsewhere) ------
+pywin32>=306; sys_platform == "win32"
+ldap3>=2.9
+
+# --- Phases 3, 5, 6: LLM + agentic workflow -----------------------------
+# Not needed when running the pipeline with --offline
+openai>=1.30
+langchain>=0.2
+langchain-openai>=0.1
+langchain-community>=0.2
+
+# --- Phase 6: PDF reporting ---------------------------------------------
+reportlab>=4.0
+
+# --- Utilities -----------------------------------------------------------
+tabulate>=0.9
+rich>=13.0
+
+# --- Testing -------------------------------------------------------------
+pytest>=8.0
+pytest-mock>=3.12

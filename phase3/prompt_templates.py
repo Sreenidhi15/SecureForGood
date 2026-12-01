@@ -19,7 +19,7 @@ For each mapping, return:
 Rules:
 - Return between 1 and 3 controls per finding, ordered by confidence descending
 - Only include controls with confidence >= 0.5
-- Be precise — prefer specific controls over broad families
+- Be precise - prefer specific controls over broad families
 - Return ONLY valid JSON, no markdown, no preamble
 """.strip()
 

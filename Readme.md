@@ -6,6 +6,7 @@
 [![NIST SP 800-53](https://img.shields.io/badge/NIST-SP%20800--53%20Rev%205-green)](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)
 [![LangChain](https://img.shields.io/badge/LangChain-Agentic-orange)](https://www.langchain.com/)
 [![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4-purple)](https://openai.com/)
+[![CI](https://github.com/Sreenidhi15/SecureForGood/actions/workflows/ci.yml/badge.svg)](https://github.com/Sreenidhi15/SecureForGood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -83,9 +84,15 @@ phase2/
 
 Uses GPT-4 to reason over each finding and identify the most relevant NIST SP 800-53 control IDs. Returns confidence scores (0.0 to 1.0) and natural-language rationale for each mapping. Results are cached in SQLite to avoid redundant API calls.
 
+When no API key is available - in CI, in a demo, or at an organization that
+cannot send findings to a third-party service - `--offline` swaps GPT-4 for a
+deterministic rule engine that encodes the same NIST knowledge as keyword rules
+and returns the identical output shape.
+
 ```
 phase3/
-├── control_mapper.py
+├── control_mapper.py      # GPT-4 path + SQLite response cache
+├── offline_mapper.py      # deterministic rule-based fallback (--offline)
 └── prompt_templates.py
 ```
 
@@ -95,11 +102,17 @@ phase3/
 
 Compares mapped findings against a required-control baseline, flags controls with missing or insufficient evidence, and computes a CVSS-aligned risk score per gap.
 
+Every gap carries the control's official NIST title (from the Phase 1 catalog),
+the finding IDs that are evidence for it, a risk score, and one plain-English
+remediation sentence. The report also exposes a ranked `priorities` list: the
+ten things to fix first, worst risk first.
+
 ```
 phase4/
-├── gap_analyzer.py
-├── risk_scorer.py
-└── baseline_profiles.py
+├── gap_analyzer.py        # evidence matching, status, priorities
+├── risk_scorer.py         # CVSS-aligned score per gap
+├── remediation.py         # plain-English "what to do" per control
+└── baseline_profiles.py   # low / moderate / high control sets
 ```
 
 ---
@@ -107,6 +120,9 @@ phase4/
 ### Phase 5 — Agentic Workflow Layer
 
 Builds a LangChain multi-agent pipeline that autonomously orchestrates Phases 2 through 6 end to end without manual intervention. The OrchestratorAgent coordinates scanning, mapping, gap analysis, and report generation as a single autonomous pipeline.
+
+The same six steps also run as a plain deterministic pipeline with `--offline`,
+which is what CI executes on every push.
 
 ```
 phase5/
@@ -161,7 +177,16 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and add your OpenAI API key.
+For the offline pipeline and the test suite, the smaller set is enough - it
+needs no OpenAI, LangChain or Windows packages:
+
+```bash
+pip install -r requirements-offline.txt
+```
+
+Copy `.env.example` to `.env` and add your OpenAI API key. `.env` is
+git-ignored; never commit real keys, and use a read-only service account for
+the optional Active Directory settings.
 
 ### Run Phase 1
 
@@ -171,11 +196,35 @@ python phase1/nist_parser.py --lookup AC-2
 python phase1/nist_parser.py --search "account management"
 ```
 
-### Run the Full Pipeline (Agentic Mode)
+### Run the Full Pipeline
+
+Offline - deterministic, no API key, no network, nothing leaves the machine:
+
+```bash
+python phase5/orchestrator.py --offline --baseline moderate --output reports/
+```
+
+Agentic - a LangChain agent drives the same six steps and uses GPT-4 for
+control mapping and the executive summary:
 
 ```bash
 python phase5/orchestrator.py --baseline moderate --output reports/
 ```
+
+Both write `reports/audit_report_<timestamp>.json` and a matching `.pdf`.
+On a machine without `pywin32` or a reachable domain controller, Phase 2
+falls back to mock findings so the pipeline is still demonstrable.
+
+### Run the Tests
+
+```bash
+python -m pytest
+```
+
+61 tests covering the finding schema, the scanners' mock mode, the rule-based
+mapper, risk scoring, remediation guidance, gap analysis, and one end-to-end
+run of the whole pipeline that asserts a real PDF comes out. The suite is
+hermetic: no API key, no network, no Windows dependency.
 
 ---
 
@@ -205,12 +254,53 @@ python phase5/orchestrator.py --baseline moderate --output reports/
 ```json
 {
   "control_id": "AC-7",
-  "status": "GAP",
-  "risk_score": 8.4,
-  "risk_level": "HIGH",
-  "recommendation": "Enforce account lockout after 5 failed attempts per AC-7(a)."
+  "title": "Unsuccessful Logon Attempts",
+  "status": "MET",
+  "confidence": 0.9,
+  "risk_score": 0.5,
+  "risk_level": "LOW",
+  "evidence": ["EVT-4625-001", "EVT-4740-001", "BF-001"],
+  "recommendation": "In place - keep it that way: lock an account automatically after five failed sign-in attempts."
 }
 ```
+
+**Run Summary (Phase 5, offline)**
+```
+[5/6  Gap analysis     ] MET: 7 | PARTIAL: 1 | GAP: 150 | Compliance: 4.4%
+[6/6  Report generation] reports/audit_report_20261201_034435.pdf
+```
+
+---
+
+## Repository Layout
+
+```
+SecureForGood/
+├── phase1/            NIST SP 800-53 catalog -> SQLite + FTS5
+├── phase2/            Windows Event Log and Active Directory scanners
+├── phase3/            GPT-4 control mapper + offline rule engine
+├── phase4/            Gap analysis, risk scoring, remediation guidance
+├── phase5/            Pipeline orchestrator (agentic and offline modes)
+├── phase6/            JSON + PDF intelligence reports
+├── tests/             Pytest suite, including an end-to-end pipeline test
+├── .github/workflows/ CI: tests on 3.10-3.12 + offline pipeline smoke test
+├── data/              Generated databases and findings (git-ignored)
+└── reports/           Generated audit reports (git-ignored)
+```
+
+---
+
+## Security Notes
+
+- `.env` is git-ignored and `.env.example` ships only placeholders. No key,
+  password or domain name belongs in the repository.
+- The Active Directory scanner only needs read access. Point it at a
+  read-only service account, never a Domain Admin.
+- Findings and reports contain real account names and host names from the
+  scanned environment. `data/` and `reports/` are git-ignored for that reason;
+  treat their contents as sensitive.
+- `--offline` performs the entire audit locally: no finding is ever sent to a
+  third-party API.
 
 ---
 
@@ -222,8 +312,9 @@ python phase5/orchestrator.py --baseline moderate --output reports/
 - [x] Phase 4: Gap analysis and CVSS-aligned risk scoring
 - [x] Phase 5: LangChain agentic orchestration layer
 - [x] Phase 6: JSON and PDF intelligence report generation
+- [x] Test suite and GitHub Actions CI (tests on Python 3.10-3.12 plus an offline pipeline smoke test)
+- [x] Offline mode: full audit with no API key and no outbound network calls
 - [ ] Stretch: ISO 27001 and SOC 2 dual-mapping support
-- [ ] Stretch: GitHub Actions CI/CD for automated test runs
 
 ---
 

@@ -23,7 +23,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
-from finding_schema import Finding, FindingSource, Severity
+try:
+    from .finding_schema import Finding, FindingSource, Severity
+except ImportError:  # pragma: no cover - script-style fallback
+    from finding_schema import Finding, FindingSource, Severity
 
 try:
     from ldap3 import Server, Connection, ALL, SUBTREE
@@ -79,7 +82,7 @@ class ADScanner:
 
     def scan(self) -> list[Finding]:
         if not LDAP_AVAILABLE or not self.server:
-            print("[WARN] ldap3 not available or AD_SERVER not set — running in mock mode.")
+            print("[WARN] ldap3 not available or AD_SERVER not set - running in mock mode.")
             return self._mock_findings()
 
         print(f"[*] Connecting to Active Directory at {self.server}...")
@@ -121,7 +124,7 @@ class ADScanner:
                 timestamp   = datetime.now(timezone.utc),
                 severity    = Severity.HIGH,
                 description = (
-                    f"Password minimum length is {min_len} characters — "
+                    f"Password minimum length is {min_len} characters - "
                     f"NIST SP 800-63B recommends at least {MIN_PASSWORD_LENGTH}"
                 ),
                 raw_data    = {"minPwdLength": min_len},
@@ -134,7 +137,7 @@ class ADScanner:
                 event_id    = None,
                 timestamp   = datetime.now(timezone.utc),
                 severity    = Severity.CRITICAL,
-                description = "Account lockout policy is disabled — accounts have no brute-force protection",
+                description = "Account lockout policy is disabled - accounts have no brute-force protection",
                 raw_data    = {"lockoutThreshold": lockout},
             ))
 
@@ -160,7 +163,7 @@ class ADScanner:
                     timestamp   = datetime.now(timezone.utc),
                     severity    = Severity.MEDIUM,
                     description = (
-                        f"Privileged group '{group}' has {count} members — "
+                        f"Privileged group '{group}' has {count} members - "
                         "principle of least privilege may be violated"
                     ),
                     raw_data    = {"group": group, "member_count": count},
@@ -190,7 +193,7 @@ class ADScanner:
                 severity    = Severity.MEDIUM,
                 description = (
                     f"{len(accounts)} enabled user accounts have not logged in "
-                    f"for more than {STALE_ACCOUNT_DAYS} days — review for deprovisioning"
+                    f"for more than {STALE_ACCOUNT_DAYS} days - review for deprovisioning"
                 ),
                 raw_data    = {"stale_accounts": accounts[:10]},  # limit to first 10
             ))
@@ -208,7 +211,7 @@ class ADScanner:
                 event_id    = None,
                 timestamp   = now,
                 severity    = Severity.HIGH,
-                description = "Password minimum length is 8 characters — NIST SP 800-63B recommends at least 12",
+                description = "Password minimum length is 8 characters - NIST SP 800-63B recommends at least 12",
                 raw_data    = {"minPwdLength": 8},
             ),
             Finding(
@@ -217,7 +220,7 @@ class ADScanner:
                 event_id    = None,
                 timestamp   = now,
                 severity    = Severity.CRITICAL,
-                description = "Account lockout policy is disabled — accounts have no brute-force protection",
+                description = "Account lockout policy is disabled - accounts have no brute-force protection",
                 raw_data    = {"lockoutThreshold": 0},
             ),
             Finding(
@@ -226,7 +229,7 @@ class ADScanner:
                 event_id    = None,
                 timestamp   = now,
                 severity    = Severity.MEDIUM,
-                description = "Privileged group 'Domain Admins' has 7 members — principle of least privilege may be violated",
+                description = "Privileged group 'Domain Admins' has 7 members - principle of least privilege may be violated",
                 raw_data    = {"group": "Domain Admins", "member_count": 7},
             ),
             Finding(
@@ -246,7 +249,7 @@ class ADScanner:
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="SecureForGood — Active Directory Scanner")
+    parser = argparse.ArgumentParser(description="SecureForGood - Active Directory Scanner")
     parser.add_argument("--output", type=str, default="data/ad_findings.json", help="Output path for findings JSON")
     args = parser.parse_args()
 

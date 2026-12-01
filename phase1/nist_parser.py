@@ -1,5 +1,5 @@
 """
-GRC Compliance Gap Analyzer — Phase 1
+GRC Compliance Gap Analyzer - Phase 1
 NIST SP 800-53 Rev 5 JSON Parser and Control Database Builder
 
 This module:
@@ -31,14 +31,14 @@ DATA_DIR     = PROJECT_ROOT / "data"
 DB_PATH      = DATA_DIR / "nist_80053.db"
 JSON_PATH    = DATA_DIR / "nist_80053_rev5.json"
 
-# Official NIST SP 800-53 Rev 5 OSCAL JSON — public domain, no API key needed.
+# Official NIST SP 800-53 Rev 5 OSCAL JSON - public domain, no API key needed.
 # This is the "catalog" format from NIST's official OSCAL content repository.
 NIST_JSON_URL = (
     "https://raw.githubusercontent.com/usnistgov/oscal-content/main/"
     "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json"
 )
 
-# ── NIST control families for display / filtering ──────────────────────────
+# -- NIST control families for display / filtering --------------------------
 CONTROL_FAMILIES = {
     "AC": "Access Control",
     "AT": "Awareness and Training",
@@ -80,24 +80,24 @@ def download_nist_json(force_refresh: bool = False) -> pathlib.Path:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     if JSON_PATH.exists() and not force_refresh:
-        print(f"[✓] NIST JSON already cached at: {JSON_PATH}")
+        print(f"[OK] NIST JSON already cached at: {JSON_PATH}")
         return JSON_PATH
 
-    print(f"[→] Downloading NIST SP 800-53 Rev 5 from NIST GitHub...")
+    print(f"[->] Downloading NIST SP 800-53 Rev 5 from NIST GitHub...")
     print(f"    URL: {NIST_JSON_URL}")
 
     try:
-        # urllib is stdlib — no requests dependency needed
+        # urllib is stdlib - no requests dependency needed
         with urllib.request.urlopen(NIST_JSON_URL, timeout=30) as response:
             raw = response.read()
 
         JSON_PATH.write_bytes(raw)
         size_kb = len(raw) / 1024
-        print(f"[✓] Downloaded {size_kb:.1f} KB → {JSON_PATH}")
+        print(f"[OK] Downloaded {size_kb:.1f} KB -> {JSON_PATH}")
         return JSON_PATH
 
     except urllib.error.URLError as exc:
-        print(f"[✗] Download failed: {exc}")
+        print(f"[X] Download failed: {exc}")
         print("    Please download manually from:")
         print(f"    {NIST_JSON_URL}")
         print(f"    and save it to: {JSON_PATH}")
@@ -105,7 +105,7 @@ def download_nist_json(force_refresh: bool = False) -> pathlib.Path:
 
 
 # ---------------------------------------------------------------------------
-# OSCAL parser — translate NIST's OSCAL JSON into our internal model
+# OSCAL parser - translate NIST's OSCAL JSON into our internal model
 # ---------------------------------------------------------------------------
 
 def _extract_prose(parts: list[dict], accumulated: list[str] | None = None) -> str:
@@ -139,7 +139,7 @@ def _extract_parameters(params: list[dict]) -> dict[str, str]:
     to indicate where organizations fill in their own values.
 
     Returns:
-        Dict mapping param_id → label string.
+        Dict mapping param_id -> label string.
     """
     result = {}
     for param in params:
@@ -176,9 +176,9 @@ def parse_oscal_catalog(json_path: pathlib.Path) -> list[dict]:
 
     OSCAL structure (simplified):
         catalog
-        └── groups[]          ← control families (AC, AU, ...)
-            └── controls[]    ← base controls  (AC-1, AC-2, ...)
-                └── controls[]  ← control enhancements (AC-2(1), AC-2(2), ...)
+        +-- groups[]          <- control families (AC, AU, ...)
+            +-- controls[]    <- base controls  (AC-1, AC-2, ...)
+                +-- controls[]  <- control enhancements (AC-2(1), AC-2(2), ...)
 
     Each control we emit has:
         control_id, family, title, description, discussion,
@@ -188,7 +188,7 @@ def parse_oscal_catalog(json_path: pathlib.Path) -> list[dict]:
     Returns:
         List of dicts, one per control/enhancement.
     """
-    print(f"\n[→] Parsing OSCAL JSON from: {json_path}")
+    print(f"\n[->] Parsing OSCAL JSON from: {json_path}")
     raw = json.loads(json_path.read_text(encoding="utf-8"))
 
     catalog = raw.get("catalog", {})
@@ -202,7 +202,7 @@ def parse_oscal_catalog(json_path: pathlib.Path) -> list[dict]:
         family_name = group.get("title", CONTROL_FAMILIES.get(family_code, "Unknown"))
 
         for control in group.get("controls", []):
-            # ── Parse the base control ──────────────────────────────────────
+            # -- Parse the base control --------------------------------------
             record = _parse_single_control(
                 control,
                 family_code=family_code,
@@ -212,7 +212,7 @@ def parse_oscal_catalog(json_path: pathlib.Path) -> list[dict]:
             )
             all_controls.append(record)
 
-            # ── Parse enhancements (nested controls) ────────────────────────
+            # -- Parse enhancements (nested controls) ------------------------
             for enhancement in control.get("controls", []):
                 enh_record = _parse_single_control(
                     enhancement,
@@ -223,7 +223,7 @@ def parse_oscal_catalog(json_path: pathlib.Path) -> list[dict]:
                 )
                 all_controls.append(enh_record)
 
-    print(f"[✓] Parsed {len(all_controls)} controls and enhancements")
+    print(f"[OK] Parsed {len(all_controls)} controls and enhancements")
     return all_controls
 
 
@@ -244,7 +244,7 @@ def _parse_single_control(
     links      = control.get("links", [])
     props      = {p["name"]: p["value"] for p in control.get("props", [])}
 
-    # ── Extract prose sections ──────────────────────────────────────────────
+    # -- Extract prose sections ----------------------------------------------
     # OSCAL separates "statement" (what to do) from "guidance" (discussion)
     description_parts = [p for p in parts if p.get("name") == "statement"]
     guidance_parts    = [p for p in parts if p.get("name") == "guidance"]
@@ -252,21 +252,21 @@ def _parse_single_control(
     description = _extract_prose(description_parts)
     discussion  = _extract_prose(guidance_parts)
 
-    # ── Related controls (from links with rel="related") ───────────────────
+    # -- Related controls (from links with rel="related") -------------------
     related = [
         link["href"].lstrip("#").upper()
         for link in links
         if link.get("rel") == "related"
     ]
 
-    # ── References (external URLs) ─────────────────────────────────────────
+    # -- References (external URLs) -----------------------------------------
     references = _extract_references(links)
 
-    # ── Organization-defined parameters ────────────────────────────────────
+    # -- Organization-defined parameters ------------------------------------
     parameters = _extract_parameters(params)
 
-    # ── Baseline impact (Low / Moderate / High) ────────────────────────────
-    # Props may carry 'included-in-baseline' or similar — varies by OSCAL version
+    # -- Baseline impact (Low / Moderate / High) ----------------------------
+    # Props may carry 'included-in-baseline' or similar - varies by OSCAL version
     baseline = props.get("included-in-baseline", "")
 
     return {
@@ -294,7 +294,7 @@ class ControlDatabase:
     SQLite-backed database of NIST SP 800-53 controls.
 
     Used by all later phases:
-      - Phase 3: LLM maps a finding → control_id via lookup
+      - Phase 3: LLM maps a finding -> control_id via lookup
       - Phase 4: Risk scoring uses family and baseline_impact
       - Phase 5: Report generation queries full control details
       - Phase 6: LLM narrative pulls description + discussion
@@ -310,7 +310,7 @@ class ControlDatabase:
         self.db_path = db_path
         self._conn: Optional[sqlite3.Connection] = None
 
-    # ── Connection management ───────────────────────────────────────────────
+    # -- Connection management -----------------------------------------------
 
     def connect(self) -> "ControlDatabase":
         """Open the database connection. Call this before any queries."""
@@ -330,12 +330,12 @@ class ControlDatabase:
     def __exit__(self, *_):
         self.close()
 
-    # ── Schema creation ─────────────────────────────────────────────────────
+    # -- Schema creation -----------------------------------------------------
 
     def create_schema(self):
         """
         Create the controls table and supporting indexes.
-        Safe to call on an existing DB — uses IF NOT EXISTS.
+        Safe to call on an existing DB - uses IF NOT EXISTS.
         """
         assert self._conn, "Call connect() first"
 
@@ -381,7 +381,7 @@ class ControlDatabase:
         self._conn.execute("INSERT INTO controls_fts(controls_fts) VALUES('rebuild');")
         self._conn.commit()
 
-    # ── Bulk load ───────────────────────────────────────────────────────────
+    # -- Bulk load -----------------------------------------------------------
 
     def load_controls(self, records: list[dict], rebuild_fts: bool = True):
         """
@@ -410,9 +410,9 @@ class ControlDatabase:
             self._rebuild_fts()
 
         count = self._conn.execute("SELECT COUNT(*) FROM controls").fetchone()[0]
-        print(f"[✓] Database loaded: {count} controls in {self.db_path}")
+        print(f"[OK] Database loaded: {count} controls in {self.db_path}")
 
-    # ── Query interface — used by Phase 3 / 5 / 6 ──────────────────────────
+    # -- Query interface - used by Phase 3 / 5 / 6 --------------------------
 
     def get_control(self, control_id: str) -> Optional[dict]:
         """
@@ -587,12 +587,12 @@ class ControlDatabase:
 
 
 # ---------------------------------------------------------------------------
-# Build pipeline — run this to set up the database
+# Build pipeline - run this to set up the database
 # ---------------------------------------------------------------------------
 
 def build_database(force_refresh: bool = False) -> ControlDatabase:
     """
-    End-to-end pipeline: download → parse → store.
+    End-to-end pipeline: download -> parse -> store.
 
     Args:
         force_refresh: Re-download and re-parse even if DB exists.
@@ -604,7 +604,7 @@ def build_database(force_refresh: bool = False) -> ControlDatabase:
 
     # Skip rebuild if DB already exists and we're not forcing refresh
     if DB_PATH.exists() and not force_refresh:
-        print(f"[✓] Database already exists at: {DB_PATH}")
+        print(f"[OK] Database already exists at: {DB_PATH}")
         print("    Pass force_refresh=True to rebuild from source.")
         db = ControlDatabase()
         db.connect()
@@ -630,7 +630,7 @@ def build_database(force_refresh: bool = False) -> ControlDatabase:
 
 
 # ---------------------------------------------------------------------------
-# Demo / smoke-test — run `python nist_parser.py` to verify everything works
+# Demo / smoke-test - run `python nist_parser.py` to verify everything works
 # ---------------------------------------------------------------------------
 
 def _demo(db: ControlDatabase):
@@ -638,15 +638,15 @@ def _demo(db: ControlDatabase):
     Quick interactive demo of the ControlDatabase query interface.
     Printed output is what you'd see after `python phase1/nist_parser.py`.
     """
-    sep = "─" * 70
+    sep = "-" * 70
 
-    # ── 1. Family summary ───────────────────────────────────────────────────
+    # -- 1. Family summary ---------------------------------------------------
     print(f"\n{sep}")
-    print("NIST SP 800-53 Rev 5 — Control Families")
+    print("NIST SP 800-53 Rev 5 - Control Families")
     print(sep)
     families = db.list_families()
     print(f"  {'Code':<6} {'Family Name':<44} {'Base':>5} {'Enh':>5} {'Total':>6}")
-    print(f"  {'─'*6} {'─'*44} {'─'*5} {'─'*5} {'─'*6}")
+    print(f"  {'-'*6} {'-'*44} {'-'*5} {'-'*5} {'-'*6}")
     for f in families:
         print(f"  {f['family_code']:<6} {f['family_name']:<44} "
               f"{f['base_controls']:>5} {f['enhancements']:>5} {f['total']:>6}")
@@ -654,7 +654,7 @@ def _demo(db: ControlDatabase):
     print(f"\n  Total: {s['base_controls']} base controls + "
           f"{s['enhancements']} enhancements = {s['total']} entries")
 
-    # ── 2. Single control lookup ────────────────────────────────────────────
+    # -- 2. Single control lookup --------------------------------------------
     print(f"\n{sep}")
     print("Example: get_control('AC-2')")
     print(sep)
@@ -662,7 +662,7 @@ def _demo(db: ControlDatabase):
     if ctrl:
         print(f"  Control ID : {ctrl['control_id']}")
         print(f"  Title      : {ctrl['title']}")
-        print(f"  Family     : {ctrl['family_code']} — {ctrl['family_name']}")
+        print(f"  Family     : {ctrl['family_code']} - {ctrl['family_name']}")
         print(f"  Parent     : {ctrl['parent_id'] or '(base control)'}")
         print(f"  Enhancement: {'Yes' if ctrl['is_enhancement'] else 'No'}")
         desc_lines = textwrap.wrap(ctrl['description'] or "(no description)", width=66)
@@ -675,15 +675,15 @@ def _demo(db: ControlDatabase):
             for k, v in list(params.items())[:3]:
                 print(f"    {k}: {v[:60]}")
 
-    # ── 3. Family drill-down ────────────────────────────────────────────────
+    # -- 3. Family drill-down ------------------------------------------------
     print(f"\n{sep}")
-    print("Example: get_family('IA') — Identification and Authentication")
+    print("Example: get_family('IA') - Identification and Authentication")
     print(sep)
     ia_controls = db.get_family("IA")
     for c in ia_controls:
         print(f"  {c['control_id']:<12} {c['title']}")
 
-    # ── 4. Full-text search ─────────────────────────────────────────────────
+    # -- 4. Full-text search -------------------------------------------------
     print(f"\n{sep}")
     print("Example: search_controls('password complexity')")
     print(sep)
@@ -700,7 +700,7 @@ def _demo(db: ControlDatabase):
         title_short = r["title"][:55]
         print(f"  [{r['control_id']:<10}] {title_short}")
 
-    # ── 5. Enhancement lookup ───────────────────────────────────────────────
+    # -- 5. Enhancement lookup -----------------------------------------------
     print(f"\n{sep}")
     print("Example: get_enhancements('AC-2')")
     print(sep)
@@ -708,14 +708,14 @@ def _demo(db: ControlDatabase):
     for e in enhancements:
         print(f"  {e['control_id']:<14} {e['title']}")
 
-    print(f"\n{'═'*70}")
+    print(f"\n{'='*70}")
     print("Phase 1 complete. ControlDatabase is ready for Phase 2+.")
     print(f"Database path: {DB_PATH}")
-    print(f"{'═'*70}\n")
+    print(f"{'='*70}\n")
 
 
 if __name__ == "__main__":
-    # ── Entry point: build the DB and run the demo ──────────────────────────
+    # -- Entry point: build the DB and run the demo --------------------------
     import argparse
 
     parser = argparse.ArgumentParser(
@@ -746,10 +746,10 @@ if __name__ == "__main__":
     db = build_database(force_refresh=args.refresh)
 
     if args.lookup:
-        # ── Single control lookup mode ──────────────────────────────────────
+        # -- Single control lookup mode --------------------------------------
         ctrl = db.get_control(args.lookup)
         if ctrl:
-            print(f"\nControl: {ctrl['control_id']} — {ctrl['title']}")
+            print(f"\nControl: {ctrl['control_id']} - {ctrl['title']}")
             print(f"Family:  {ctrl['family_code']} ({ctrl['family_name']})")
             print(f"\nDescription:\n{ctrl['description'] or '(none)'}")
             print(f"\nGuidance:\n{ctrl['discussion'] or '(none)'}")
@@ -765,9 +765,9 @@ if __name__ == "__main__":
             print(f"Control '{args.lookup}' not found in database.")
 
     elif args.search:
-        # ── Search mode ─────────────────────────────────────────────────────
+        # -- Search mode -----------------------------------------------------
         results = db.search_controls(args.search, limit=10)
-        print(f"\nSearch: '{args.search}' → {len(results)} results\n")
+        print(f"\nSearch: '{args.search}' -> {len(results)} results\n")
         for r in results:
             print(f"  [{r['control_id']:<10}] {r['title']}")
             if r["description"]:
@@ -776,12 +776,12 @@ if __name__ == "__main__":
             print()
 
     elif args.family:
-        # ── Family listing mode ──────────────────────────────────────────────
+        # -- Family listing mode ----------------------------------------------
         controls = db.get_family(args.family)
         if controls:
             family_name = controls[0]["family_name"]
-            print(f"\nFamily {args.family.upper()} — {family_name}")
-            print(f"{'─'*60}")
+            print(f"\nFamily {args.family.upper()} - {family_name}")
+            print(f"{'-'*60}")
             for c in controls:
                 print(f"  {c['control_id']:<12} {c['title']}")
             enhancements_total = sum(
@@ -792,7 +792,7 @@ if __name__ == "__main__":
             print(f"No controls found for family '{args.family}'.")
 
     else:
-        # ── Default: full demo ───────────────────────────────────────────────
+        # -- Default: full demo -----------------------------------------------
         _demo(db)
 
     db.close()

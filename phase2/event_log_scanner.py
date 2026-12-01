@@ -23,8 +23,11 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-# findings_schema is in the same package
-from finding_schema import Finding, FindingSource, Severity
+# Works both as a script (python phase2/event_log_scanner.py) and as a package import.
+try:
+    from .finding_schema import Finding, FindingSource, Severity
+except ImportError:  # pragma: no cover - script-style fallback
+    from finding_schema import Finding, FindingSource, Severity
 
 # pywin32 is Windows-only
 try:
@@ -72,7 +75,7 @@ class EventLogScanner:
 
     def scan(self) -> list[Finding]:
         if not WINDOWS:
-            print("[WARN] pywin32 not available — running in mock mode.")
+            print("[WARN] pywin32 not available - running in mock mode.")
             return self._mock_findings()
 
         print(f"[*] Scanning Security Event Log for the past {self.hours} hours...")
@@ -208,7 +211,7 @@ class EventLogScanner:
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="SecureForGood — Windows Event Log Scanner")
+    parser = argparse.ArgumentParser(description="SecureForGood - Windows Event Log Scanner")
     parser.add_argument("--hours",  type=int, default=24,                    help="How many hours back to scan (default: 24)")
     parser.add_argument("--output", type=str, default="data/findings.json",  help="Output path for findings JSON")
     args = parser.parse_args()

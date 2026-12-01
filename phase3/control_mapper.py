@@ -16,10 +16,14 @@ import sqlite3
 import argparse
 import os
 from pathlib import Path
-from openai import OpenAI
 from dotenv import load_dotenv
 
-from prompt_templates import SYSTEM_PROMPT, build_mapping_prompt
+try:
+    from .prompt_templates import SYSTEM_PROMPT, build_mapping_prompt
+    from .offline_mapper import map_finding_offline
+except ImportError:  # pragma: no cover - script-style fallback
+    from prompt_templates import SYSTEM_PROMPT, build_mapping_prompt
+    from offline_mapper import map_finding_offline
 
 load_dotenv()
 
@@ -79,25 +83,45 @@ class ControlMapper:
     Sends each finding to GPT-4 and returns structured control mappings.
     """
 
-    def __init__(self):
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise EnvironmentError("OPENAI_API_KEY not set. Add it to your .env file.")
-        self.client = OpenAI(api_key=api_key)
-        self.cache  = MappingCache()
+    def __init__(self, offline: bool = False, model: str | None = None):
+        """
+        offline=True skips the API entirely and uses the deterministic
+        rule-based mapper in offline_mapper.py. Nothing leaves the machine.
+        """
+        self.offline = offline
+        self.model   = model or os.getenv("OPENAI_MODEL", "gpt-4")
+        self.client  = None
+
+        if not offline:
+            api_key = os.getenv("OPENAI_API_KEY")
+            if not api_key:
+                raise EnvironmentError(
+                    "OPENAI_API_KEY not set. Add it to your .env file, "
+                    "or run with --offline to use the rule-based mapper."
+                )
+            from openai import OpenAI  # lazy: offline runs need no openai package
+            self.client = OpenAI(api_key=api_key)
+
+        self.cache = MappingCache()
 
     def map_finding(self, finding: dict) -> dict:
         """Map a single finding to NIST controls. Uses cache if available."""
+        if self.offline:
+            result = map_finding_offline(finding)
+            print(f"  [rules] {finding['finding_id']} -> "
+                  f"{', '.join(m['control_id'] for m in result['mapped_controls']) or 'none'}")
+            return result
+
         cached = self.cache.get(finding["description"])
         if cached:
             print(f"  [cache] {finding['finding_id']}")
             return cached
 
-        print(f"  [GPT-4] {finding['finding_id']} — calling API...")
+        print(f"  [{self.model}] {finding['finding_id']} - calling API...")
         prompt = build_mapping_prompt(finding)
 
         response = self.client.chat.completions.create(
-            model       = "gpt-4",
+            model       = self.model,
             messages    = [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user",   "content": prompt},
@@ -123,7 +147,8 @@ class ControlMapper:
 
     def map_all(self, findings: list[dict]) -> list[dict]:
         """Map a list of findings. Returns list of mapping results."""
-        print(f"[*] Mapping {len(findings)} findings to NIST SP 800-53 controls...")
+        mode = "offline rules" if self.offline else self.model
+        print(f"[*] Mapping {len(findings)} findings to NIST SP 800-53 controls ({mode})...")
         results = [self.map_finding(f) for f in findings]
         self.cache.close()
         print(f"[+] Mapping complete.")
@@ -135,15 +160,17 @@ class ControlMapper:
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="SecureForGood — LLM Control Mapper")
+    parser = argparse.ArgumentParser(description="SecureForGood - LLM Control Mapper")
     parser.add_argument("--input",  type=str, default="data/findings.json", help="Input findings JSON")
     parser.add_argument("--output", type=str, default="data/mapped.json",   help="Output mapped findings JSON")
+    parser.add_argument("--offline", action="store_true",
+                        help="Use the deterministic rule-based mapper instead of the OpenAI API")
     args = parser.parse_args()
 
     with open(args.input) as f:
         findings = json.load(f)
 
-    mapper  = ControlMapper()
+    mapper  = ControlMapper(offline=args.offline)
     results = mapper.map_all(findings)
 
     output_path = Path(args.output)

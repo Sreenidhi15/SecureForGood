@@ -1,18 +1,30 @@
 """
 orchestrator.py
 ===============
-LangChain agentic pipeline that autonomously orchestrates Phases 2 through 6
-end to end without manual intervention.
+Runs the SecureForGood audit pipeline end to end.
 
-Agents:
-  ScannerAgent    — runs Phase 2 (Event Log + AD scanning)
-  MapperAgent     — runs Phase 3 (GPT-4 control mapping)
-  GapAgent        — runs Phase 4 (gap analysis + risk scoring)
-  ReportAgent     — runs Phase 6 (report generation)
-  OrchestratorAgent — coordinates all agents, handles retries
+Two execution modes, same six steps:
+
+  --offline   Deterministic pipeline. Calls each phase directly in order,
+              uses the rule-based control mapper and the template report
+              writer. No API key, no network, no data leaves the machine.
+              This is what CI runs and what demos should use.
+
+  (default)   Agentic pipeline. A LangChain agent is given the same six
+              steps as tools and decides the order and retries itself,
+              using GPT-4 for control mapping and the narrative summary.
+
+Pipeline steps:
+  1. Windows Security Event Log scan      (Phase 2)
+  2. Active Directory scan                (Phase 2)
+  3. Merge findings                       (Phase 2)
+  4. Map findings to NIST controls        (Phase 3)
+  5. Compliance gap analysis + risk score (Phase 4)
+  6. JSON + PDF report generation         (Phase 6)
 
 Usage:
-  python orchestrator.py --baseline moderate --output reports/
+  python phase5/orchestrator.py --offline --baseline moderate --output reports/
+  python phase5/orchestrator.py --baseline moderate --output reports/
 """
 
 import json
@@ -20,149 +32,136 @@ import argparse
 import sys
 import os
 from pathlib import Path
-from datetime import datetime
 
-# Add parent directory to path so we can import phase modules
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Add the repository root to sys.path so "phase2.*", "phase3.*" etc. import
+# cleanly whether this file is run as a script or imported as a module.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from dotenv import load_dotenv
+
 load_dotenv()
 
-from langchain_openai import ChatOpenAI
-from langchain.agents import AgentExecutor, create_openai_tools_agent
-from langchain.tools import tool
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+DATA_DIR = Path("data")
 
 
 # ---------------------------------------------------------------------------
-# Agent tools — each wraps one phase module
+# Pipeline steps - plain functions, independent of LangChain
 # ---------------------------------------------------------------------------
 
-@tool
-def run_event_log_scan(hours: int = 24) -> str:
-    """
-    Scans Windows Security Event Log for the past N hours.
-    Returns the path to the findings JSON file.
-    """
+def _write_json(path: Path, payload) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, default=str)
+
+
+def step_event_log_scan(hours: int = 24) -> str:
+    """Scan the Windows Security Event Log for the past N hours."""
     from phase2.event_log_scanner import EventLogScanner
-    import json
 
-    scanner  = EventLogScanner(hours=hours)
-    findings = scanner.scan()
-    output   = "data/findings_evtlog.json"
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-
-    with open(output, "w") as f:
-        json.dump([fi.model_dump(mode="json") for fi in findings], f, indent=2, default=str)
-
-    return f"Event log scan complete. {len(findings)} findings written to {output}"
+    findings = EventLogScanner(hours=hours).scan()
+    out = DATA_DIR / "findings_evtlog.json"
+    _write_json(out, [f.model_dump(mode="json") for f in findings])
+    return f"Event log scan complete. {len(findings)} findings written to {out}"
 
 
-@tool
-def run_ad_scan() -> str:
-    """
-    Scans Active Directory for security configuration issues.
-    Returns the path to the AD findings JSON file.
-    """
+def step_ad_scan() -> str:
+    """Scan Active Directory for security configuration issues."""
     from phase2.ad_scanner import ADScanner
-    import json
 
-    scanner  = ADScanner()
-    findings = scanner.scan()
-    output   = "data/findings_ad.json"
-    Path(output).parent.mkdir(parents=True, exist_ok=True)
-
-    with open(output, "w") as f:
-        json.dump([fi.model_dump(mode="json") for fi in findings], f, indent=2, default=str)
-
-    return f"AD scan complete. {len(findings)} findings written to {output}"
+    findings = ADScanner().scan()
+    out = DATA_DIR / "findings_ad.json"
+    _write_json(out, [f.model_dump(mode="json") for f in findings])
+    return f"AD scan complete. {len(findings)} findings written to {out}"
 
 
-@tool
-def merge_findings() -> str:
-    """
-    Merges event log and AD findings into a single file.
-    Returns the path to the merged findings JSON.
-    """
-    import json
+def step_merge_findings() -> str:
+    """Merge the event log and AD findings into a single file."""
     combined = []
-
-    for path in ["data/findings_evtlog.json", "data/findings_ad.json"]:
-        if Path(path).exists():
-            with open(path) as f:
+    for name in ("findings_evtlog.json", "findings_ad.json"):
+        path = DATA_DIR / name
+        if path.exists():
+            with open(path, encoding="utf-8") as f:
                 combined.extend(json.load(f))
 
-    output = "data/findings.json"
-    with open(output, "w") as f:
-        json.dump(combined, f, indent=2)
-
-    return f"Merged {len(combined)} total findings into {output}"
+    out = DATA_DIR / "findings.json"
+    _write_json(out, combined)
+    return f"Merged {len(combined)} total findings into {out}"
 
 
-@tool
-def run_control_mapping() -> str:
-    """
-    Maps all findings to NIST SP 800-53 controls using GPT-4.
-    Returns the path to the mapped findings JSON.
-    """
+def step_control_mapping(offline: bool = False) -> str:
+    """Map every finding to NIST SP 800-53 controls."""
     from phase3.control_mapper import ControlMapper
-    import json
 
-    with open("data/findings.json") as f:
+    with open(DATA_DIR / "findings.json", encoding="utf-8") as f:
         findings = json.load(f)
 
-    mapper  = ControlMapper()
-    results = mapper.map_all(findings)
-
-    output = "data/mapped.json"
-    with open(output, "w") as f:
-        json.dump(results, f, indent=2)
-
-    return f"Control mapping complete. {len(results)} findings mapped. Written to {output}"
+    results = ControlMapper(offline=offline).map_all(findings)
+    out = DATA_DIR / "mapped.json"
+    _write_json(out, results)
+    return f"Control mapping complete. {len(results)} findings mapped. Written to {out}"
 
 
-@tool
-def run_gap_analysis(baseline: str = "moderate") -> str:
-    """
-    Runs compliance gap analysis against the specified NIST baseline.
-    Returns the path to the gap report JSON.
-    """
+def step_gap_analysis(baseline: str = "moderate") -> str:
+    """Run the compliance gap analysis against a NIST baseline."""
     from phase4.gap_analyzer import GapAnalyzer
-    import json
 
-    with open("data/mapped.json") as f:
+    with open(DATA_DIR / "mapped.json", encoding="utf-8") as f:
         mapped = json.load(f)
 
-    analyzer = GapAnalyzer(baseline=baseline)
-    report   = analyzer.analyze(mapped)
+    report = GapAnalyzer(baseline=baseline).analyze(mapped)
+    out = DATA_DIR / "gaps.json"
+    _write_json(out, report)
 
-    output = "data/gaps.json"
-    with open(output, "w") as f:
-        json.dump(report, f, indent=2)
-
-    summary = report["summary"]
+    s = report["summary"]
     return (
-        f"Gap analysis complete. "
-        f"MET: {summary['met']} | PARTIAL: {summary['partial']} | GAP: {summary['gap']} | "
-        f"Compliance: {summary['compliance_pct']}%. Written to {output}"
+        f"Gap analysis complete. MET: {s['met']} | PARTIAL: {s['partial']} | "
+        f"GAP: {s['gap']} | Compliance: {s['compliance_pct']}%. Written to {out}"
     )
 
 
-@tool
-def run_report_generation(output_dir: str = "reports") -> str:
-    """
-    Generates the final JSON and PDF intelligence report.
-    Returns the paths to the generated report files.
-    """
+def step_report_generation(output_dir: str = "reports", offline: bool = False) -> str:
+    """Generate the final JSON and PDF intelligence report."""
     from phase6.report_generator import ReportGenerator
 
-    generator = ReportGenerator(gaps_path="data/gaps.json", output_dir=output_dir)
-    paths     = generator.generate()
+    generator = ReportGenerator(
+        gaps_path=str(DATA_DIR / "gaps.json"),
+        output_dir=output_dir,
+        offline=offline,
+    )
+    paths = generator.generate()
     return f"Reports generated: {paths}"
 
 
 # ---------------------------------------------------------------------------
-# Orchestrator agent
+# Deterministic pipeline (--offline)
+# ---------------------------------------------------------------------------
+
+def run_offline_pipeline(baseline: str = "moderate", output_dir: str = "reports",
+                         hours: int = 24) -> dict:
+    """
+    Runs all six steps in order with no LLM involved. Returns a dict of
+    step name -> result line, and prints a numbered progress log.
+    """
+    steps = [
+        ("1/6  Event Log scan   ", lambda: step_event_log_scan(hours)),
+        ("2/6  Active Directory ", step_ad_scan),
+        ("3/6  Merge findings   ", step_merge_findings),
+        ("4/6  Control mapping  ", lambda: step_control_mapping(offline=True)),
+        ("5/6  Gap analysis     ", lambda: step_gap_analysis(baseline)),
+        ("6/6  Report generation", lambda: step_report_generation(output_dir, offline=True)),
+    ]
+
+    results = {}
+    for label, fn in steps:
+        print(f"\n[{label}] running...")
+        message = fn()
+        print(f"[{label}] {message}")
+        results[label.strip()] = message
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Agentic pipeline (LangChain + GPT-4)
 # ---------------------------------------------------------------------------
 
 ORCHESTRATOR_SYSTEM = """
@@ -182,14 +181,23 @@ When all steps are complete, provide a short summary of the audit results.
 """
 
 
-def build_orchestrator(llm) -> AgentExecutor:
+def build_orchestrator(llm):
+    """
+    Wraps the pipeline steps as LangChain tools and returns an AgentExecutor.
+    LangChain is imported here rather than at module level so that --offline
+    runs do not require langchain to be installed.
+    """
+    from langchain.agents import AgentExecutor, create_openai_tools_agent
+    from langchain.tools import tool
+    from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
     tools = [
-        run_event_log_scan,
-        run_ad_scan,
-        merge_findings,
-        run_control_mapping,
-        run_gap_analysis,
-        run_report_generation,
+        tool(step_event_log_scan),
+        tool(step_ad_scan),
+        tool(step_merge_findings),
+        tool(step_control_mapping),
+        tool(step_gap_analysis),
+        tool(step_report_generation),
     ]
 
     prompt = ChatPromptTemplate.from_messages([
@@ -202,31 +210,55 @@ def build_orchestrator(llm) -> AgentExecutor:
     return AgentExecutor(agent=agent, tools=tools, verbose=True, max_iterations=15)
 
 
+def run_agentic_pipeline(baseline: str = "moderate", output_dir: str = "reports") -> str:
+    from langchain_openai import ChatOpenAI
+
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise EnvironmentError(
+            "OPENAI_API_KEY not set in .env. Run with --offline to use the "
+            "deterministic pipeline instead."
+        )
+
+    llm = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-4"), temperature=0)
+    orchestrator = build_orchestrator(llm)
+
+    task = (
+        f"Run the full SecureForGood compliance audit pipeline. "
+        f"Use the '{baseline}' NIST baseline and write reports to '{output_dir}'."
+    )
+    result = orchestrator.invoke({"input": task})
+    return result["output"]
+
+
 # ---------------------------------------------------------------------------
 # CLI entry point
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="SecureForGood — Agentic Orchestrator")
-    parser.add_argument("--baseline", type=str, default="moderate", help="NIST baseline: low, moderate, high")
-    parser.add_argument("--output",   type=str, default="reports/",  help="Output directory for reports")
+    parser = argparse.ArgumentParser(description="SecureForGood - audit pipeline orchestrator")
+    parser.add_argument("--baseline", type=str, default="moderate",
+                        help="NIST baseline: low, moderate, high")
+    parser.add_argument("--output", type=str, default="reports",
+                        help="Output directory for reports")
+    parser.add_argument("--hours", type=int, default=24,
+                        help="How many hours of event log to scan")
+    parser.add_argument("--offline", action="store_true",
+                        help="Run the deterministic pipeline: no API key, no network calls")
     args = parser.parse_args()
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise EnvironmentError("OPENAI_API_KEY not set in .env")
+    mode = "offline / deterministic" if args.offline else "agentic / GPT-4"
+    print("=" * 72)
+    print("  SecureForGood - compliance audit pipeline")
+    print(f"  Mode: {mode}   Baseline: {args.baseline}   Output: {args.output}")
+    print("=" * 72)
 
-    llm           = ChatOpenAI(model="gpt-4", temperature=0)
-    orchestrator  = build_orchestrator(llm)
-
-    task = (
-        f"Run the full SecureForGood compliance audit pipeline. "
-        f"Use the '{args.baseline}' NIST baseline and write reports to '{args.output}'."
-    )
-
-    print(f"\n[*] Starting autonomous audit pipeline — baseline: {args.baseline}\n")
-    result = orchestrator.invoke({"input": task})
-    print(f"\n[+] Pipeline complete.\n{result['output']}")
+    if args.offline:
+        run_offline_pipeline(args.baseline, args.output, args.hours)
+        print("\n[+] Pipeline complete.")
+    else:
+        output = run_agentic_pipeline(args.baseline, args.output)
+        print(f"\n[+] Pipeline complete.\n{output}")
 
 
 if __name__ == "__main__":

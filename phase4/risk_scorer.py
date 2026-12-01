@@ -10,7 +10,7 @@ Score = Impact x Likelihood, scaled to 10.
 
 # Impact weights by control family (based on security criticality)
 FAMILY_IMPACT: dict[str, float] = {
-    "AC": 0.9,   # Access Control — high impact
+    "AC": 0.9,   # Access Control - high impact
     "IA": 0.9,   # Identification and Authentication
     "SI": 0.85,  # System and Information Integrity
     "SC": 0.85,  # System and Communications Protection
