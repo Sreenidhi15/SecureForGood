@@ -23,16 +23,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install offline dependencies
+      # requirements-dev.txt deliberately omits the provider SDKs: the suite
+      # injects a stub in place of the model, so CI needs no key and no network.
+      - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-offline.txt
+          pip install -r requirements-dev.txt
 
       - name: Run test suite
         run: python -m pytest
 
   pipeline:
-    name: Offline pipeline smoke test
+    name: End-to-end pipeline (stubbed model)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,23 +44,28 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install offline dependencies
+      - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-offline.txt
+          pip install -r requirements-dev.txt
 
-      # No OPENAI_API_KEY is set anywhere in this job: the offline pipeline
-      # must complete without one, and without any network access.
-      - name: Run the full pipeline offline
-        run: python phase5/orchestrator.py --offline --baseline moderate --output reports/
+      # No API key is set anywhere in this job. The pipeline is AI-only, so the
+      # end-to-end test drives it through the stub and keeps the real PDF it
+      # produces - which is what proves the two report formats still render.
+      - name: Run the pipeline end to end and keep the reports
+        run: python -m pytest tests/test_pipeline.py -v --basetemp=ci-run
 
-      - name: Check that a report was produced
+      - name: Check that both report formats were produced
         run: |
-          ls -l reports/
-          test -n "$(find reports -name 'audit_report_*.pdf' -size +2k)"
+          find ci-run -name 'audit_report_*.pdf' -size +2k -print
+          find ci-run -name 'audit_report_*.json' -print
+          test -n "$(find ci-run -name 'audit_report_*.pdf' -size +2k)"
+          test -n "$(find ci-run -name 'audit_report_*.json')"
 
-      - name: Upload generated report
+      - name: Upload the generated reports
         uses: actions/upload-artifact@v4
         with:
           name: audit-report
-          path: reports/
+          path: |
+            ci-run/**/audit_report_*.pdf
+            ci-run/**/audit_report_*.json

@@ -1,13 +1,21 @@
 # Sample Output
 
 Real output from a real run, committed so the reports can be read without
-installing anything.
+installing anything or spending anything on a model.
 
-Both files were produced by:
+Both files came out of one pipeline run over the mock findings. Regenerate them
+with:
 
 ```bash
-python phase5/orchestrator.py --offline --baseline moderate --output reports/
+python phase5/orchestrator.py --baseline moderate --output reports/
 ```
+
+> These two files were produced before the control mapping became model-only,
+> so the control IDs in them came from the rule-based mapper that the project
+> has since removed. The report *structure* - every field, both formats, the
+> PDF layout - is exactly what a run produces today; only the mapping
+> rationales now come from a model instead of keyword rules. They are kept
+> because they can be read without an API key.
 
 | File | What it is |
 |---|---|

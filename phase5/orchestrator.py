@@ -1,30 +1,35 @@
 """
 orchestrator.py
 ===============
-Runs the SecureForGood audit pipeline end to end.
+Runs the SecureForGood audit pipeline end to end. A language model does the
+control mapping and writes the executive summary in both modes below - there
+is no rule-based path.
 
-Two execution modes, same six steps:
+Modes:
 
-  --offline   Deterministic pipeline. Calls each phase directly in order,
-              uses the rule-based control mapper and the template report
-              writer. No API key, no network, no data leaves the machine.
-              This is what CI runs and what demos should use.
+  (default)   Direct pipeline. Runs the six steps in order. The model is
+              called for Phase 3 (control mapping) and Phase 6 (executive
+              summary). Predictable, one model call per finding.
 
-  (default)   Agentic pipeline. A LangChain agent is given the same six
-              steps as tools and decides the order and retries itself,
-              using GPT-4 for control mapping and the narrative summary.
+  --agentic   Agentic pipeline. A LangChain agent is given the same six steps
+              as tools and decides the order and retries itself. Needs
+              langchain plus a chat integration for your provider.
 
 Pipeline steps:
   1. Windows Security Event Log scan      (Phase 2)
   2. Active Directory scan                (Phase 2)
   3. Merge findings                       (Phase 2)
-  4. Map findings to NIST controls        (Phase 3)
+  4. Map findings to NIST controls        (Phase 3, model)
   5. Compliance gap analysis + risk score (Phase 4)
-  6. JSON + PDF report generation         (Phase 6)
+  6. JSON + PDF report generation         (Phase 6, model writes the summary)
+
+Both modes write two reports: audit_report_<timestamp>.json for technical
+teams and audit_report_<timestamp>.pdf for non-technical stakeholders.
 
 Usage:
-  python phase5/orchestrator.py --offline --baseline moderate --output reports/
   python phase5/orchestrator.py --baseline moderate --output reports/
+  python phase5/orchestrator.py --provider groq --baseline moderate
+  python phase5/orchestrator.py --agentic --baseline moderate
 """
 
 import json
@@ -88,14 +93,14 @@ def step_merge_findings() -> str:
     return f"Merged {len(combined)} total findings into {out}"
 
 
-def step_control_mapping(offline: bool = False) -> str:
-    """Map every finding to NIST SP 800-53 controls."""
+def step_control_mapping(client=None) -> str:
+    """Map every finding to NIST SP 800-53 controls using the model."""
     from phase3.control_mapper import ControlMapper
 
     with open(DATA_DIR / "findings.json", encoding="utf-8") as f:
         findings = json.load(f)
 
-    results = ControlMapper(offline=offline).map_all(findings)
+    results = ControlMapper(client=client).map_all(findings)
     out = DATA_DIR / "mapped.json"
     _write_json(out, results)
     return f"Control mapping complete. {len(results)} findings mapped. Written to {out}"
@@ -119,36 +124,39 @@ def step_gap_analysis(baseline: str = "moderate") -> str:
     )
 
 
-def step_report_generation(output_dir: str = "reports", offline: bool = False) -> str:
-    """Generate the final JSON and PDF intelligence report."""
+def step_report_generation(output_dir: str = "reports", client=None) -> str:
+    """Generate the two reports: structured JSON and a formatted PDF."""
     from phase6.report_generator import ReportGenerator
 
     generator = ReportGenerator(
         gaps_path=str(DATA_DIR / "gaps.json"),
         output_dir=output_dir,
-        offline=offline,
+        client=client,
     )
     paths = generator.generate()
-    return f"Reports generated: {paths}"
+    return f"Reports generated: JSON {paths['json']} | PDF {paths['pdf']}"
 
 
 # ---------------------------------------------------------------------------
-# Deterministic pipeline (--offline)
+# Direct pipeline (default)
 # ---------------------------------------------------------------------------
 
-def run_offline_pipeline(baseline: str = "moderate", output_dir: str = "reports",
-                         hours: int = 24) -> dict:
+def run_pipeline(baseline: str = "moderate", output_dir: str = "reports",
+                 hours: int = 24, client=None) -> dict:
     """
-    Runs all six steps in order with no LLM involved. Returns a dict of
-    step name -> result line, and prints a numbered progress log.
+    Runs all six steps in order. The model is called in steps 4 and 6.
+
+    client: an LLMClient, or anything exposing complete(system, user,
+    max_tokens) -> str. Left as None, each phase builds its own from .env.
+    Returns a dict of step label -> result line.
     """
     steps = [
         ("1/6  Event Log scan   ", lambda: step_event_log_scan(hours)),
         ("2/6  Active Directory ", step_ad_scan),
         ("3/6  Merge findings   ", step_merge_findings),
-        ("4/6  Control mapping  ", lambda: step_control_mapping(offline=True)),
+        ("4/6  Control mapping  ", lambda: step_control_mapping(client)),
         ("5/6  Gap analysis     ", lambda: step_gap_analysis(baseline)),
-        ("6/6  Report generation", lambda: step_report_generation(output_dir, offline=True)),
+        ("6/6  Report generation", lambda: step_report_generation(output_dir, client)),
     ]
 
     results = {}
@@ -161,7 +169,7 @@ def run_offline_pipeline(baseline: str = "moderate", output_dir: str = "reports"
 
 
 # ---------------------------------------------------------------------------
-# Agentic pipeline (LangChain + GPT-4)
+# Agentic pipeline (--agentic)
 # ---------------------------------------------------------------------------
 
 ORCHESTRATOR_SYSTEM = """
@@ -171,7 +179,7 @@ Your job is to autonomously run a full security compliance audit pipeline in thi
 1. Run the Windows Event Log scan
 2. Run the Active Directory scan
 3. Merge the findings
-4. Run GPT-4 control mapping
+4. Map the findings to NIST SP 800-53 controls
 5. Run compliance gap analysis
 6. Generate the final intelligence report
 
@@ -184,8 +192,8 @@ When all steps are complete, provide a short summary of the audit results.
 def build_orchestrator(llm):
     """
     Wraps the pipeline steps as LangChain tools and returns an AgentExecutor.
-    LangChain is imported here rather than at module level so that --offline
-    runs do not require langchain to be installed.
+    LangChain is imported here rather than at module level so the default
+    pipeline does not require it to be installed.
     """
     from langchain.agents import AgentExecutor, create_openai_tools_agent
     from langchain.tools import tool
@@ -210,25 +218,46 @@ def build_orchestrator(llm):
     return AgentExecutor(agent=agent, tools=tools, verbose=True, max_iterations=15)
 
 
-def run_agentic_pipeline(baseline: str = "moderate", output_dir: str = "reports") -> str:
-    from langchain_openai import ChatOpenAI
+def _agent_llm():
+    """
+    Build the chat model that drives the agent, for the configured provider.
+    Separate from phase3/llm_client.py because LangChain needs its own
+    integration object rather than a plain completion call.
+    """
+    provider = (os.getenv("LLM_PROVIDER") or "anthropic").lower()
+    model = os.getenv("LLM_MODEL")
 
-    api_key = os.getenv("OPENAI_API_KEY")
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(model=model or "claude-opus-5-5", timeout=120, stop=None)
+
+    # Everything else speaks the OpenAI shape; point the client at its base_url.
+    from langchain_openai import ChatOpenAI
+    from phase3.llm_client import PROVIDERS, LLMConfigError
+
+    if provider not in PROVIDERS:
+        raise LLMConfigError(f"Unknown LLM_PROVIDER '{provider}'")
+
+    spec = PROVIDERS[provider]
+    api_key = os.getenv(spec["key_env"]) if spec["key_env"] else "not-needed"
     if not api_key:
-        raise EnvironmentError(
-            "OPENAI_API_KEY not set in .env. Run with --offline to use the "
-            "deterministic pipeline instead."
+        raise LLMConfigError(
+            f"{spec['key_env']} is not set, so provider '{provider}' cannot run."
         )
 
-    llm = ChatOpenAI(model=os.getenv("OPENAI_MODEL", "gpt-4"), temperature=0)
-    orchestrator = build_orchestrator(llm)
+    kwargs = {"model": model or spec["model"], "temperature": 0, "api_key": api_key}
+    if spec["base_url"]:
+        kwargs["base_url"] = spec["base_url"]
+    return ChatOpenAI(**kwargs)
 
+
+def run_agentic_pipeline(baseline: str = "moderate", output_dir: str = "reports") -> str:
+    orchestrator = build_orchestrator(_agent_llm())
     task = (
         f"Run the full SecureForGood compliance audit pipeline. "
         f"Use the '{baseline}' NIST baseline and write reports to '{output_dir}'."
     )
-    result = orchestrator.invoke({"input": task})
-    return result["output"]
+    return orchestrator.invoke({"input": task})["output"]
 
 
 # ---------------------------------------------------------------------------
@@ -240,25 +269,38 @@ def main():
     parser.add_argument("--baseline", type=str, default="moderate",
                         help="NIST baseline: low, moderate, high")
     parser.add_argument("--output", type=str, default="reports",
-                        help="Output directory for reports")
+                        help="Output directory for the JSON and PDF reports")
     parser.add_argument("--hours", type=int, default=24,
                         help="How many hours of event log to scan")
-    parser.add_argument("--offline", action="store_true",
-                        help="Run the deterministic pipeline: no API key, no network calls")
+    parser.add_argument("--provider", type=str, default=None,
+                        help="Override LLM_PROVIDER for this run (anthropic, groq, gemini, ...)")
+    parser.add_argument("--model", type=str, default=None,
+                        help="Override the provider's default model")
+    parser.add_argument("--agentic", action="store_true",
+                        help="Let a LangChain agent drive the six steps instead of running them in order")
     args = parser.parse_args()
 
-    mode = "offline / deterministic" if args.offline else "agentic / GPT-4"
+    if args.provider:
+        os.environ["LLM_PROVIDER"] = args.provider
+    if args.model:
+        os.environ["LLM_MODEL"] = args.model
+
+    from phase3.llm_client import LLMClient
+
+    client = LLMClient(provider=args.provider, model=args.model)
+
     print("=" * 72)
     print("  SecureForGood - compliance audit pipeline")
-    print(f"  Mode: {mode}   Baseline: {args.baseline}   Output: {args.output}")
+    print(f"  Model: {client.describe()}   Baseline: {args.baseline}   Output: {args.output}")
+    print(f"  Mode:  {'agentic (LangChain)' if args.agentic else 'direct'}")
     print("=" * 72)
 
-    if args.offline:
-        run_offline_pipeline(args.baseline, args.output, args.hours)
-        print("\n[+] Pipeline complete.")
-    else:
+    if args.agentic:
         output = run_agentic_pipeline(args.baseline, args.output)
         print(f"\n[+] Pipeline complete.\n{output}")
+    else:
+        run_pipeline(args.baseline, args.output, args.hours, client=client)
+        print("\n[+] Pipeline complete.")
 
 
 if __name__ == "__main__":

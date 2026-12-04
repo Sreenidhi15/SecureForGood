@@ -1,0 +1,6 @@
+# Everything the test suite needs, and nothing more.
+# The suite stubs the model, so no provider SDK and no API key are required.
+pydantic>=2.0
+python-dotenv>=1.0
+reportlab>=4.0
+pytest>=8.0

@@ -8,10 +8,10 @@ The PDF is formatted for two audiences:
   - Technical teams: control-level detail, confidence scores, risk scores
   - Non-technical stakeholders: executive summary, plain-English recommendations
 
-Requires: reportlab, openai
+Requires: reportlab, plus whichever provider SDK phase3/llm_client.py needs
 
 Usage:
-  python report_generator.py --input data/gaps.json --output reports/
+  python phase6/report_generator.py --input data/gaps.json --output reports/
 """
 
 import json
@@ -50,107 +50,89 @@ RISK_COLORS = {
 
 class NarrativeWriter:
     """
-    Writes the plain-English executive summary.
+    Asks the model to write the plain-English executive summary.
 
-    By default this is GPT-4. With offline=True it falls back to a
-    deterministic template built from the same numbers, so the report can be
-    produced with no API key, no network, and no data leaving the machine.
+    The model is reached through phase3/llm_client.py, so the provider is a
+    .env setting. Pass `client` to supply your own - the test suite passes a
+    stub, which is why nothing here builds a provider client when one is given.
     """
 
-    def __init__(self, offline: bool = False, model: str | None = None):
-        self.offline = offline
-        self.model   = model or os.getenv("OPENAI_MODEL", "gpt-4")
-        self.client  = None
-        if not offline:
-            api_key = os.getenv("OPENAI_API_KEY")
-            if not api_key:
-                raise EnvironmentError(
-                    "OPENAI_API_KEY not set. Add it to your .env file, "
-                    "or run with --offline for a template summary."
-                )
-            from openai import OpenAI  # lazy: offline runs need no openai package
-            self.client = OpenAI(api_key=api_key)
+    SYSTEM_PROMPT = (
+        "You write security compliance summaries for nonprofit leaders who have no "
+        "technical background: executive directors, board members, office managers. "
+        "You explain what the numbers mean, what is actually at risk, and what to do "
+        "first. You never use jargon, bullet points, or headings. You write exactly "
+        "three paragraphs of plain prose, separated by blank lines."
+    )
+
+    def __init__(self, client=None):
+        if client is not None:
+            self.client = client
+        else:
+            try:
+                from phase3.llm_client import LLMClient
+            except ImportError:  # pragma: no cover - script-style fallback
+                import sys
+                sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+                from phase3.llm_client import LLMClient
+            self.client = LLMClient()
+
+    @property
+    def model(self) -> str:
+        return getattr(self.client, "model", "unknown-model")
+
+    def describe(self) -> str:
+        return self.client.describe() if hasattr(self.client, "describe") else self.model
 
     # ------------------------------------------------------------------
 
-    def write_executive_summary(self, gap_report: dict) -> str:
-        if self.offline:
-            return self._template_summary(gap_report)
-        return self._llm_summary(gap_report)
-
-    def _template_summary(self, gap_report: dict) -> str:
-        """Deterministic summary from the gap numbers - no API call."""
-        summary  = gap_report["summary"]
+    def build_prompt(self, gap_report: dict) -> str:
+        summary = gap_report["summary"]
         baseline = gap_report["baseline"].upper()
         priorities = gap_report.get("priorities") or [
             g for g in gap_report["gaps"]
             if g["status"] == "GAP" and g["risk_level"] in ("CRITICAL", "HIGH")
         ][:5]
-        top_ids = ", ".join(g["control_id"] for g in priorities[:5]) or "none"
-        first_action = priorities[0].get("recommendation") if priorities else (
-            "Keep the controls you already have in place under regular review."
-        )
 
-        para1 = (
-            f"This audit checked your systems against the NIST SP 800-53 {baseline} baseline, "
-            f"a standard set of {gap_report['total_required']} security practices used across "
-            f"government and nonprofit organizations. Of those, {summary['met']} are clearly in "
-            f"place, {summary['partial']} are partly in place, and {summary['gap']} have no "
-            f"supporting evidence in the data we were able to read. That works out to an overall "
-            f"compliance level of {summary['compliance_pct']} percent."
-        )
-        para2 = (
-            "A gap does not mean something has gone wrong today. It means that if something did "
-            "go wrong - a stolen laptop, a guessed password, a ransomware email - there is no "
-            "safeguard in place to catch it or to limit the damage. The areas carrying the most "
-            f"risk right now are {top_ids}. They were ranked by how sensitive the affected area is "
-            "and how likely it is to be exploited, so the order reflects what would hurt most."
-        )
-        para3 = (
-            f"The single most useful thing to do first is this: {first_action} "
-            "The Priority Remediation table in this report lists the rest in order. None of these "
-            "items require buying new software; most are settings changes or a short written "
-            "procedure. Working down that list in order will raise the compliance figure above and, "
-            "more importantly, close the paths an attacker could use to reach the donor, client or "
-            "patient records this organization holds."
-        )
-        return "\n\n".join([para1, para2, para3])
+        worst = "\n".join(
+            f"- {g['control_id']} ({g.get('title') or 'control'}), risk {g['risk_score']} "
+            f"{g['risk_level']}: {g.get('recommendation', '')}"
+            for g in priorities[:5]
+        ) or "- none"
 
-    def _llm_summary(self, gap_report: dict) -> str:
-        summary = gap_report["summary"]
-        baseline = gap_report["baseline"].upper()
-        top_gaps = [
-            g for g in gap_report["gaps"]
-            if g["status"] == "GAP" and g["risk_level"] in ("CRITICAL", "HIGH")
-        ][:5]
-
-        prompt = f"""
-Write a 3-paragraph executive summary for a nonprofit security compliance audit report.
+        return f"""
+Write the executive summary for this security compliance audit.
 
 Baseline: NIST SP 800-53 {baseline}
-Controls Met: {summary['met']}
-Controls Partial: {summary['partial']}
-Controls with Gaps: {summary['gap']}
-Overall Compliance: {summary['compliance_pct']}%
-Top High-Risk Gaps: {', '.join(g['control_id'] for g in top_gaps)}
+Controls required: {gap_report['total_required']}
+Controls met: {summary['met']}
+Controls partly met: {summary['partial']}
+Controls with no evidence: {summary['gap']}
+Overall compliance: {summary['compliance_pct']}%
 
-Write in plain English for a nonprofit executive director with no technical background.
-Explain what the numbers mean, what is at risk, and what immediate actions to take.
-Do not use jargon. Do not use bullet points. Write in paragraphs.
-        """.strip()
+The highest-risk unmet controls, worst first:
+{worst}
 
-        response = self.client.chat.completions.create(
-            model       = self.model,
-            messages    = [{"role": "user", "content": prompt}],
-            temperature = 0.4,
-            max_tokens  = 600,
+Paragraph one: what was checked and what the numbers mean.
+Paragraph two: what is actually at risk, naming the specific controls above.
+Paragraph three: the single most important thing to do first, and what doing
+the rest of the list achieves.
+""".strip()
+
+    def write_executive_summary(self, gap_report: dict) -> str:
+        raw = self.client.complete(
+            system=self.SYSTEM_PROMPT,
+            user=self.build_prompt(gap_report),
+            max_tokens=900,
         )
-        return response.choices[0].message.content.strip()
+        text = raw.strip()
+        if not text:
+            raise RuntimeError(
+                "The model returned an empty executive summary. "
+                "Check the provider's status and rate limits, then re-run."
+            )
+        return text
 
-
-# ---------------------------------------------------------------------------
-# PDF builder
-# ---------------------------------------------------------------------------
 
 class PDFBuilder:
     """Builds the formatted PDF report using ReportLab."""
@@ -312,9 +294,9 @@ class PDFBuilder:
 class ReportGenerator:
 
     def __init__(self, gaps_path: str = "data/gaps.json", output_dir: str = "reports/",
-                 offline: bool = False):
+                 client=None):
         self.gaps_path  = gaps_path
-        self.offline    = offline
+        self.client     = client
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -331,9 +313,8 @@ class ReportGenerator:
         print(f"[+] JSON report written to {json_path}")
 
         # Generate executive summary
-        writer = NarrativeWriter(offline=self.offline)
-        mode   = "offline template" if self.offline else writer.model
-        print("[*] Generating executive summary (%s)..." % mode)
+        writer = NarrativeWriter(client=self.client)
+        print("[*] Generating executive summary (%s)..." % writer.describe())
         summary = writer.write_executive_summary(gap_report)
 
         # Build PDF
@@ -353,11 +334,20 @@ def main():
     parser = argparse.ArgumentParser(description="SecureForGood - Report Generator")
     parser.add_argument("--input",  type=str, default="data/gaps.json", help="Gap analysis JSON from Phase 4")
     parser.add_argument("--output", type=str, default="reports/",       help="Output directory")
-    parser.add_argument("--offline", action="store_true",
-                        help="Write the executive summary from a template instead of calling the API")
+    parser.add_argument("--provider", type=str, default=None,
+                        help="Override LLM_PROVIDER for this run (anthropic, groq, gemini, ...)")
+    parser.add_argument("--model", type=str, default=None,
+                        help="Override the provider's default model")
     args = parser.parse_args()
 
-    generator = ReportGenerator(gaps_path=args.input, output_dir=args.output, offline=args.offline)
+    client = None
+    if args.provider or args.model:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from phase3.llm_client import LLMClient
+        client = LLMClient(provider=args.provider, model=args.model)
+
+    generator = ReportGenerator(gaps_path=args.input, output_dir=args.output, client=client)
     paths     = generator.generate()
     print(f"[+] Done. Reports at: {paths}")
 

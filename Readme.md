@@ -1,11 +1,10 @@
-# SecureForGood — AI-Powered Compliance Auditing for Nonprofits
+# SecureForGood - AI-Powered Compliance Auditing for Nonprofits
 
-> Automates enterprise-grade security auditing for organizations that cannot afford it. Scans Windows security configurations, maps findings to NIST SP 800-53 controls using GPT-4, identifies compliance gaps, and generates plain-English reports for both technical teams and nonprofit leadership.
+> Automates enterprise-grade security auditing for organizations that cannot afford it. Scans Windows security configurations, has a language model map findings to NIST SP 800-53 controls, identifies compliance gaps, and generates plain-English reports for both technical teams and nonprofit leadership.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
 [![NIST SP 800-53](https://img.shields.io/badge/NIST-SP%20800--53%20Rev%205-green)](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)
 [![LangChain](https://img.shields.io/badge/LangChain-Agentic-orange)](https://www.langchain.com/)
-[![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4-purple)](https://openai.com/)
 [![CI](https://github.com/Sreenidhi15/SecureForGood/actions/workflows/ci.yml/badge.svg)](https://github.com/Sreenidhi15/SecureForGood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -13,7 +12,7 @@
 
 ## The Problem
 
-Nonprofits, legal aid organizations, community health clinics, and small public-sector agencies handle sensitive data every day — donor records, legal case files, health information, immigration documents. Most of them have no security team, no compliance budget, and no way to know whether their systems meet basic standards.
+Nonprofits, legal aid organizations, community health clinics, and small public-sector agencies handle sensitive data every day - donor records, legal case files, health information, immigration documents. Most of them have no security team, no compliance budget, and no way to know whether their systems meet basic standards.
 
 A professional security audit costs tens of thousands of dollars. This tool makes that audit free and automatic.
 
@@ -21,9 +20,9 @@ A professional security audit costs tens of thousands of dollars. This tool make
 
 ## What It Does
 
-- Automates enterprise security configuration scanning and maps findings to NIST SP 800-53 compliance controls using GPT-4, reducing manual audit effort by hours
+- Automates enterprise security configuration scanning and has a language model map findings to NIST SP 800-53 compliance controls, reducing manual audit effort by hours
 - Identifies compliance gaps and generates risk scores to help under-resourced organizations prioritize security fixes without expensive consultants
-- Produces structured PDF and JSON intelligence reports readable by both technical teams and non-technical stakeholders such as nonprofit directors and board members
+- Produces **two reports from every run**: a structured JSON report for technical teams and a formatted PDF for non-technical stakeholders such as nonprofit directors and board members
 
 ---
 
@@ -40,9 +39,8 @@ A professional security audit costs tens of thousands of dollars. This tool make
    │  Phase 1    │ │ Phase 2  │ │   Phase 3    │ │   Phase 4    │
    │ NIST Parser │ │ Scanner  │ │ LLM Control  │ │    Gap       │
    │ SQLite FTS5 │ │ Win Logs │ │   Mapper     │ │  Analyzer    │
-   │  Database   │ │ AD Config│ │  GPT-4 +     │ │ Risk Scorer  │
-   └─────────────┘ └──────────┘ │  Confidence  │ └──────────────┘
-                                └──────────────┘
+   │  Database   │ │ AD Config│ │ + Confidence │ │ Risk Scorer  │
+   └─────────────┘ └──────────┘ └──────────────┘ └──────────────┘
                                         │
                                         ▼
                             ┌───────────────────────┐
@@ -56,49 +54,58 @@ A professional security audit costs tens of thousands of dollars. This tool make
 
 ## Project Phases
 
-### Phase 1 — NIST Control Database
+### Phase 1 - NIST Control Database
 
 Downloads and parses the official NIST SP 800-53 Rev 5 OSCAL JSON, stores 1000+ controls in SQLite with FTS5 full-text search, and exposes a ControlDatabase class used by all downstream phases.
 
 ```
 phase1/
-└── nist_parser.py
+  nist_parser.py
 ```
 
 ---
 
-### Phase 2 — Windows Security Scanner
+### Phase 2 - Windows Security Scanner
 
 Reads Windows Security Event Logs and Active Directory configurations, extracts structured security findings as normalized JSON. Covers failed logons (4625), privilege escalation (4672), policy changes (4719), account lockouts (4740), password policy, and AD group memberships. Runs in mock mode on non-Windows systems for testing.
 
 ```
 phase2/
-├── event_log_scanner.py
-├── ad_scanner.py
-└── finding_schema.py
+  event_log_scanner.py
+  ad_scanner.py
+  finding_schema.py
 ```
 
 ---
 
-### Phase 3 — LLM Control Mapper
+### Phase 3 - LLM Control Mapper
 
-Uses GPT-4 to reason over each finding and identify the most relevant NIST SP 800-53 control IDs. Returns confidence scores (0.0 to 1.0) and natural-language rationale for each mapping. Results are cached in SQLite to avoid redundant API calls.
+A language model reasons over each finding and identifies the most relevant NIST
+SP 800-53 control IDs, returning a confidence score (0.0 to 1.0) and a
+natural-language rationale for each mapping. **This is the only mapping path -
+there is no rule-based fallback**, because keyword rules cannot read a finding
+they were not written for, and a compliance mapping that silently degrades is
+worse than one that fails loudly.
 
-When no API key is available - in CI, in a demo, or at an organization that
-cannot send findings to a third-party service - `--offline` swaps GPT-4 for a
-deterministic rule engine that encodes the same NIST knowledge as keyword rules
-and returns the identical output shape.
+What the mapper guarantees on top of whatever the model returns:
+
+- The `finding_id` always comes from the scanner, never from the model's reply
+- Control IDs are upper-cased, de-duplicated, and capped at 3 per finding
+- Mappings below 0.5 confidence are dropped, and confidence is clamped to 1.0
+- A reply that cannot be parsed records an error on that finding and the audit
+  continues; failures are never cached, so they are retried
+- Successful mappings are cached in SQLite, keyed by model **and** finding text
 
 ```
 phase3/
-├── control_mapper.py      # GPT-4 path + SQLite response cache
-├── offline_mapper.py      # deterministic rule-based fallback (--offline)
-└── prompt_templates.py
+  llm_client.py          # one provider-agnostic complete() surface
+  control_mapper.py      # prompt, normalization, SQLite response cache
+  prompt_templates.py
 ```
 
 ---
 
-### Phase 4 — Compliance Gap Analyzer
+### Phase 4 - Compliance Gap Analyzer
 
 Compares mapped findings against a required-control baseline, flags controls with missing or insufficient evidence, and computes a CVSS-aligned risk score per gap.
 
@@ -109,36 +116,68 @@ ten things to fix first, worst risk first.
 
 ```
 phase4/
-├── gap_analyzer.py        # evidence matching, status, priorities
-├── risk_scorer.py         # CVSS-aligned score per gap
-├── remediation.py         # plain-English "what to do" per control
-└── baseline_profiles.py   # low / moderate / high control sets
+  gap_analyzer.py        # evidence matching, status, priorities
+  risk_scorer.py         # CVSS-aligned score per gap
+  remediation.py         # plain-English "what to do" per control
+  baseline_profiles.py   # low / moderate / high control sets
 ```
 
 ---
 
-### Phase 5 — Agentic Workflow Layer
+### Phase 5 - Agentic Workflow Layer
 
-Builds a LangChain multi-agent pipeline that autonomously orchestrates Phases 2 through 6 end to end without manual intervention. The OrchestratorAgent coordinates scanning, mapping, gap analysis, and report generation as a single autonomous pipeline.
-
-The same six steps also run as a plain deterministic pipeline with `--offline`,
-which is what CI executes on every push.
+Orchestrates Phases 2 through 6 end to end without manual intervention. The
+default run executes the six steps in order; `--agentic` hands the same six
+steps to a LangChain agent that decides the order itself.
 
 ```
 phase5/
-└── orchestrator.py
+  orchestrator.py
 ```
 
 ---
 
-### Phase 6 — Intelligence Report Generator
+### Phase 6 - Intelligence Report Generator
 
-Uses GPT-4 to write a plain-English executive summary and generates both a structured JSON report for technical teams and a formatted PDF for nonprofit directors and board members. PDF sections include Executive Summary, Compliance Scorecard, and Gap Analysis Detail with color-coded risk levels.
+The model writes a plain-English executive summary aimed at readers with no
+technical background, and the generator renders **both formats from the same
+gap report**: structured JSON for technical teams, and a PDF for nonprofit
+directors and board members. PDF sections are Executive Summary, Compliance
+Scorecard, Priority Remediation, and Gap Analysis Detail with color-coded risk
+levels. An empty summary is an error, not a blank page.
 
 ```
 phase6/
-└── report_generator.py
+  report_generator.py
 ```
+
+---
+
+## Choosing a Model Provider
+
+Phases 3 and 6 go through one adapter, `phase3/llm_client.py`, so the provider
+is a setting rather than a rewrite. Set `LLM_PROVIDER` in `.env`:
+
+| `LLM_PROVIDER` | Default model | Key from | Notes |
+|---|---|---|---|
+| `anthropic` (default) | `claude-opus-5-5` | [platform.claude.com](https://platform.claude.com) | Paid. API billing is separate from a Claude.ai subscription - a Pro/Team/Education seat does **not** include it. |
+| `groq` | `llama-3.3-70b-versatile` | [console.groq.com/keys](https://console.groq.com/keys) | Free tier, no card required. The recommended way to develop against this project. |
+| `gemini` | `gemini-flash-latest` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier, any Google account. |
+| `openrouter` | `meta-llama/llama-3.3-70b-instruct` | [openrouter.ai/keys](https://openrouter.ai/keys) | Many models behind one key. |
+| `openai` | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com/api-keys) | Paid. |
+| `ollama` | `llama3.1` | (none) | Runs locally. No key, no network, nothing leaves the machine. |
+
+`LLM_MODEL` overrides the default model for whichever provider is selected, and
+`--provider` / `--model` override both on the command line.
+
+> **Before you point this at a real network:** free tiers generally reserve the
+> right to train on what you send them, and a finding contains live account
+> names, host names and IP addresses. Develop against a free provider with the
+> mock findings; use a paid endpoint - or `ollama`, which sends nothing
+> anywhere - for a real environment.
+
+A full audit of the mock findings is about nine model calls, so it costs
+roughly a cent on a paid provider and nothing on a free one.
 
 ---
 
@@ -149,7 +188,7 @@ phase6/
 | Language | Python 3.10+ |
 | Compliance Data | NIST SP 800-53 Rev 5 OSCAL JSON (public domain) |
 | Database | SQLite with FTS5 full-text search |
-| LLM Reasoning | OpenAI GPT-4 |
+| LLM Reasoning | Claude by default; Groq, Gemini, OpenRouter, OpenAI or local Ollama via one adapter |
 | Agentic Framework | LangChain |
 | Windows Scanning | pywin32, ldap3 |
 | PDF Generation | ReportLab |
@@ -163,7 +202,7 @@ phase6/
 
 - Python 3.10 or higher
 - Windows 10/11 or Windows Server (for Phase 2 live scanning; mock mode available on all platforms)
-- An OpenAI API key (for Phases 3 and 6)
+- An API key for one of the providers above (for Phases 3 and 6)
 
 ### Installation
 
@@ -177,14 +216,14 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-For the offline pipeline and the test suite, the smaller set is enough - it
-needs no OpenAI, LangChain or Windows packages:
+To run only the test suite, the smaller set is enough - it needs no provider
+SDK, no LangChain and no Windows packages:
 
 ```bash
-pip install -r requirements-offline.txt
+pip install -r requirements-dev.txt
 ```
 
-Copy `.env.example` to `.env` and add your OpenAI API key. `.env` is
+Copy `.env.example` to `.env` and add a key for your chosen provider. `.env` is
 git-ignored; never commit real keys, and use a read-only service account for
 the optional Active Directory settings.
 
@@ -198,22 +237,26 @@ python phase1/nist_parser.py --search "account management"
 
 ### Run the Full Pipeline
 
-Offline - deterministic, no API key, no network, nothing leaves the machine:
-
-```bash
-python phase5/orchestrator.py --offline --baseline moderate --output reports/
-```
-
-Agentic - a LangChain agent drives the same six steps and uses GPT-4 for
-control mapping and the executive summary:
-
 ```bash
 python phase5/orchestrator.py --baseline moderate --output reports/
 ```
 
-Both write `reports/audit_report_<timestamp>.json` and a matching `.pdf`.
-On a machine without `pywin32` or a reachable domain controller, Phase 2
-falls back to mock findings so the pipeline is still demonstrable.
+Override the provider for a single run without touching `.env`:
+
+```bash
+python phase5/orchestrator.py --provider groq --baseline moderate --output reports/
+```
+
+Hand the same six steps to a LangChain agent instead of running them in order:
+
+```bash
+python phase5/orchestrator.py --agentic --baseline moderate --output reports/
+```
+
+Every run writes **both** `reports/audit_report_<timestamp>.json` and the
+matching `.pdf`. On a machine without `pywin32` or a reachable domain
+controller, Phase 2 falls back to mock findings so the pipeline is still
+demonstrable.
 
 ### Run the Tests
 
@@ -221,10 +264,12 @@ falls back to mock findings so the pipeline is still demonstrable.
 python -m pytest
 ```
 
-61 tests covering the finding schema, the scanners' mock mode, the rule-based
-mapper, risk scoring, remediation guidance, gap analysis, and one end-to-end
-run of the whole pipeline that asserts a real PDF comes out. The suite is
-hermetic: no API key, no network, no Windows dependency.
+86 tests covering the provider adapter, the finding schema, the scanners' mock
+mode, the control mapper's normalization and cache, risk scoring, remediation
+guidance, gap analysis, and one end-to-end run of the whole pipeline that
+asserts both report formats come out and that the PDF is a real PDF. The suite
+is hermetic: it injects a stub in place of the model, so it needs no API key,
+no network and no Windows dependency, and it costs nothing to run.
 
 ---
 
@@ -233,8 +278,8 @@ hermetic: no API key, no network, no Windows dependency.
 A complete report from a real run is committed under
 [`samples/`](samples/) - both the
 [PDF](samples/sample_audit_report.pdf) and the
-[JSON](samples/sample_audit_report.json), generated with `--offline`
-from the scanners' mock findings.
+[JSON](samples/sample_audit_report.json), generated from the scanners' mock
+findings.
 
 **Finding (Phase 2)**
 ```json
@@ -270,7 +315,7 @@ from the scanners' mock findings.
 }
 ```
 
-**Run Summary (Phase 5, offline)**
+**Run Summary (Phase 5)**
 ```
 [5/6  Gap analysis     ] MET: 7 | PARTIAL: 1 | GAP: 150 | Compliance: 4.4%
 [6/6  Report generation] reports/audit_report_20261201_034435.pdf
@@ -282,17 +327,17 @@ from the scanners' mock findings.
 
 ```
 SecureForGood/
-├── phase1/            NIST SP 800-53 catalog -> SQLite + FTS5
-├── phase2/            Windows Event Log and Active Directory scanners
-├── phase3/            GPT-4 control mapper + offline rule engine
-├── phase4/            Gap analysis, risk scoring, remediation guidance
-├── phase5/            Pipeline orchestrator (agentic and offline modes)
-├── phase6/            JSON + PDF intelligence reports
-├── samples/           A committed example report (PDF + JSON)
-├── tests/             Pytest suite, including an end-to-end pipeline test
-├── .github/workflows/ CI: tests on 3.10-3.12 + offline pipeline smoke test
-├── data/              Generated databases and findings (git-ignored)
-└── reports/           Generated audit reports (git-ignored)
+  phase1/            NIST SP 800-53 catalog -> SQLite + FTS5
+  phase2/            Windows Event Log and Active Directory scanners
+  phase3/            Provider adapter + LLM control mapper
+  phase4/            Gap analysis, risk scoring, remediation guidance
+  phase5/            Pipeline orchestrator (direct and agentic modes)
+  phase6/            JSON + PDF intelligence reports
+  samples/           A committed example report (PDF + JSON)
+  tests/             Pytest suite, including an end-to-end pipeline test
+  .github/workflows/ CI: tests on 3.10-3.12 + end-to-end pipeline run
+  data/              Generated databases and findings (git-ignored)
+  reports/           Generated audit reports (git-ignored)
 ```
 
 ---
@@ -306,8 +351,10 @@ SecureForGood/
 - Findings and reports contain real account names and host names from the
   scanned environment. `data/` and `reports/` are git-ignored for that reason;
   treat their contents as sensitive.
-- `--offline` performs the entire audit locally: no finding is ever sent to a
-  third-party API.
+- The audit sends finding descriptions to whichever provider is configured.
+  Pick that provider accordingly: free tiers may train on what they receive,
+  and `LLM_PROVIDER=ollama` keeps every finding on the machine.
+- The test suite never contacts a provider, so CI never sees a key.
 
 ---
 
@@ -315,12 +362,12 @@ SecureForGood/
 
 - [x] Phase 1: NIST SP 800-53 control database with SQLite/FTS5
 - [x] Phase 2: Windows Event Log and AD scanner
-- [x] Phase 3: GPT-4 control mapping with confidence scoring
+- [x] Phase 3: LLM control mapping with confidence scoring
 - [x] Phase 4: Gap analysis and CVSS-aligned risk scoring
 - [x] Phase 5: LangChain agentic orchestration layer
 - [x] Phase 6: JSON and PDF intelligence report generation
-- [x] Test suite and GitHub Actions CI (tests on Python 3.10-3.12 plus an offline pipeline smoke test)
-- [x] Offline mode: full audit with no API key and no outbound network calls
+- [x] Test suite and GitHub Actions CI (tests on Python 3.10-3.12 plus an end-to-end pipeline run)
+- [x] Provider-agnostic model adapter: Claude, Groq, Gemini, OpenRouter, OpenAI or local Ollama
 - [ ] Stretch: ISO 27001 and SOC 2 dual-mapping support
 
 ---

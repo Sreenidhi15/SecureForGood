@@ -9,10 +9,16 @@ python-dotenv>=1.0
 pywin32>=306; sys_platform == "win32"
 ldap3>=2.9
 
-# --- Phases 3, 5, 6: LLM + agentic workflow -----------------------------
-# Not needed when running the pipeline with --offline
+# --- Phases 3 and 6: the model --------------------------------------------
+# Claude (the default provider).
+anthropic>=0.40
+# Every other provider - Groq, Gemini, OpenRouter, OpenAI, local Ollama -
+# speaks the OpenAI chat-completions shape and goes through this client.
 openai>=1.30
+
+# --- Phase 5: agentic mode (optional, only for --agentic) ----------------
 langchain>=0.2
+langchain-anthropic>=0.1
 langchain-openai>=0.1
 langchain-community>=0.2
 

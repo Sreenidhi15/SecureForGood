@@ -1,6 +1,0 @@
-# Minimal dependency set for running the pipeline in --offline mode
-# (no OpenAI API key required) and for running the test suite.
-pydantic>=2.0
-python-dotenv>=1.0
-reportlab>=4.0
-pytest>=8.0

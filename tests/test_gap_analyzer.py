@@ -2,14 +2,11 @@
 
 import pytest
 
-from phase3.offline_mapper import map_finding_offline
 from phase4.baseline_profiles import BASELINES, LOW_BASELINE, MODERATE_BASELINE
 from phase4.gap_analyzer import GapAnalyzer, CONFIDENCE_THRESHOLD
 
-
-@pytest.fixture
-def mapped(sample_findings):
-    return [map_finding_offline(f) for f in sample_findings]
+# The `mapped` fixture lives in conftest.py: real findings put through the
+# real ControlMapper against the stubbed model.
 
 
 def test_rejects_unknown_baseline():
