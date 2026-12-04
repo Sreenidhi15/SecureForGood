@@ -30,9 +30,10 @@ python phase5/orchestrator.py --profile clinic --seed 42 --output reports/
 ## Where the data comes from
 
 This run used the scanners' built-in **mock findings**, not a real network.
-Phase 2 falls back to mock mode when `pywin32` is unavailable or no domain
-controller is configured, which is what happens on any machine that is not a
-domain-joined Windows host.
+Phase 2 falls back to mock mode whenever it cannot read a live source: no
+`pywin32`, no domain controller configured, or - the common case on Windows -
+the Security event log refusing an unelevated process. Between them that covers
+any machine that is not a domain-joined Windows host running as Administrator.
 
 Every account name, host name and IP address in these files is fictional
 sample data. Nothing here describes a real environment.

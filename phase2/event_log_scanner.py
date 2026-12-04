@@ -4,7 +4,9 @@ event_log_scanner.py
 Reads the Windows Security Event Log and extracts security-relevant
 findings as structured JSON using the finding_schema.
 
-Requires: pywin32 (Windows only), run as Administrator for full log access.
+Requires: pywin32 (Windows only). Reading the Security log needs
+Administrator rights; without them the scanner falls back to mock mode
+rather than failing, so the rest of the pipeline stays exercisable.
 
 Covered Event IDs:
   4625 - Failed logon attempt
@@ -34,9 +36,21 @@ try:
     import win32evtlog
     import win32evtlogutil
     import win32con
+    import pywintypes
     WINDOWS = True
 except ImportError:
     WINDOWS = False
+
+
+# Reading the Security log is a privileged operation. Windows refuses it with
+# one of these when the process is not elevated, and an unelevated process is
+# the normal case - nobody runs an audit tool from an admin prompt by default.
+# Treated as "no data available" rather than as a crash: having pywin32
+# installed must not make the tool less usable than not having it.
+ACCESS_ERRORS = {
+    5,      # ERROR_ACCESS_DENIED
+    1314,   # ERROR_PRIVILEGE_NOT_HELD - what an unelevated OpenEventLog returns
+}
 
 
 # ---------------------------------------------------------------------------
@@ -74,22 +88,57 @@ class EventLogScanner:
     # ------------------------------------------------------------------
 
     def scan(self) -> list[Finding]:
+        """
+        Return findings from the live Security log, or mock findings if the log
+        cannot be read.
+
+        There are two reasons it cannot be read, and both end the same way: the
+        machine is not Windows (no pywin32), or the process is not elevated.
+        The pipeline downstream has no way to obtain real events in either case,
+        so it gets the sample set and a warning saying which it was.
+        """
         if not WINDOWS:
             print("[WARN] pywin32 not available - running in mock mode.")
             return self._mock_findings()
 
+        try:
+            return self._scan_live()
+        except pywintypes.error as exc:
+            if exc.winerror not in ACCESS_ERRORS:
+                raise
+            print(
+                "[WARN] Reading the Security event log needs Administrator "
+                "rights, and this process does not have them "
+                f"(Windows error {exc.winerror}). Running in mock mode."
+            )
+            print(
+                "       For a real scan, start a terminal with "
+                "'Run as administrator' and run this again."
+            )
+            # Anything collected before the refusal is discarded: a partial
+            # read mixed into the mock set would misrepresent both.
+            self.findings = []
+            self._counter.clear()
+            return self._mock_findings()
+
+    def _scan_live(self) -> list[Finding]:
+        """Read the real Security log. Raises pywintypes.error if refused."""
         print(f"[*] Scanning Security Event Log for the past {self.hours} hours...")
         handle = win32evtlog.OpenEventLog(None, "Security")
         flags  = win32evtlog.EVENTLOG_BACKWARDS_READ | win32evtlog.EVENTLOG_SEQUENTIAL_READ
 
-        while True:
-            events = win32evtlog.ReadEventLog(handle, flags, 0)
-            if not events:
-                break
-            for event in events:
-                self._process_event(event)
+        try:
+            while True:
+                events = win32evtlog.ReadEventLog(handle, flags, 0)
+                if not events:
+                    break
+                for event in events:
+                    self._process_event(event)
+        finally:
+            # Closed even if the read is refused partway, so a denied scan does
+            # not also leak a log handle.
+            win32evtlog.CloseEventLog(handle)
 
-        win32evtlog.CloseEventLog(handle)
         self._detect_brute_force()
         print(f"[+] Found {len(self.findings)} security findings.")
         return self.findings
