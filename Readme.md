@@ -162,7 +162,7 @@ is a setting rather than a rewrite. Set `LLM_PROVIDER` in `.env`:
 |---|---|---|---|
 | `anthropic` (default) | `claude-opus-5-5` | [platform.claude.com](https://platform.claude.com) | Paid. API billing is separate from a Claude.ai subscription - a Pro/Team/Education seat does **not** include it. |
 | `groq` | `llama-3.3-70b-versatile` | [console.groq.com/keys](https://console.groq.com/keys) | Free tier, no card required. The recommended way to develop against this project. |
-| `gemini` | `gemini-flash-latest` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier, any Google account. |
+| `gemini` | `gemini-flash-lite-latest` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier, any Google account. The *lite* model on purpose - on the free tier the full Flash models answer `503` immediately, having no free capacity. |
 | `openrouter` | `meta-llama/llama-3.3-70b-instruct` | [openrouter.ai/keys](https://openrouter.ai/keys) | Many models behind one key. |
 | `openai` | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com/api-keys) | Paid. |
 | `ollama` | `llama3.1` | (none) | Runs locally. No key, no network, nothing leaves the machine. |
@@ -178,6 +178,13 @@ is a setting rather than a rewrite. Set `LLM_PROVIDER` in `.env`:
 
 A full audit of the mock findings is about nine model calls, so it costs
 roughly a cent on a paid provider and nothing on a free one.
+
+Free endpoints rate-limit and shed load constantly, and nine sequential calls
+give them nine chances to do it, so the adapter retries `408/429/500/502/503/504`
+and timeouts with exponential backoff (2s, 4s, 8s) rather than losing the run to
+one transient refusal. A `400` is never retried - it will fail identically every
+time - and `401`/`403`/`404` are translated into a message naming the variable
+or the model to change, instead of a bare status code.
 
 ---
 
@@ -264,7 +271,7 @@ demonstrable.
 python -m pytest
 ```
 
-86 tests covering the provider adapter, the finding schema, the scanners' mock
+98 tests covering the provider adapter, the finding schema, the scanners' mock
 mode, the control mapper's normalization and cache, risk scoring, remediation
 guidance, gap analysis, and one end-to-end run of the whole pipeline that
 asserts both report formats come out and that the PDF is a real PDF. The suite

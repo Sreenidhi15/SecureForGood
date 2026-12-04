@@ -3,19 +3,18 @@
 Real output from a real run, committed so the reports can be read without
 installing anything or spending anything on a model.
 
-Both files came out of one pipeline run over the mock findings. Regenerate them
-with:
+Both files came out of one pipeline run over the mock findings, with
+`gemini-flash-lite-latest` doing the control mapping and writing the executive
+summary. Regenerate them with:
 
 ```bash
 python phase5/orchestrator.py --baseline moderate --output reports/
 ```
 
-> These two files were produced before the control mapping became model-only,
-> so the control IDs in them came from the rule-based mapper that the project
-> has since removed. The report *structure* - every field, both formats, the
-> PDF layout - is exactly what a run produces today; only the mapping
-> rationales now come from a model instead of keyword rules. They are kept
-> because they can be read without an API key.
+The run behind these files mapped all 8 findings with no mapping errors, and
+scored 10 MET / 1 PARTIAL / 147 GAP against the 158-control moderate baseline -
+6.3% compliance. A low number is the expected result for an organization that
+has never been audited; that is the point of the tool.
 
 | File | What it is |
 |---|---|

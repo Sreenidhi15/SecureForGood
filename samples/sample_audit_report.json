@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-01T03:56:21.775475+00:00",
+  "generated_at": "2026-12-04T01:13:28.627769+00:00",
   "catalog_titles": true,
   "baseline": "moderate",
   "total_required": 158,
   "summary": {
-    "met": 7,
+    "met": 10,
     "partial": 1,
-    "gap": 150,
-    "compliance_pct": 4.4
+    "gap": 147,
+    "compliance_pct": 6.3
   },
   "priorities": [
     {
@@ -81,16 +81,6 @@
       "recommendation": "Give every person their own named account; retire shared logins."
     },
     {
-      "control_id": "AC-1",
-      "title": "Policy and Procedures",
-      "status": "GAP",
-      "confidence": 0.0,
-      "risk_score": 8.6,
-      "risk_level": "HIGH",
-      "evidence": [],
-      "recommendation": "Document who may access which systems, and review those permissions regularly."
-    },
-    {
       "control_id": "AC-12",
       "title": "Session Termination",
       "status": "GAP",
@@ -109,18 +99,30 @@
       "risk_level": "HIGH",
       "evidence": [],
       "recommendation": "Document who may access which systems, and review those permissions regularly."
-    }
-  ],
-  "gaps": [
+    },
     {
-      "control_id": "AC-1",
-      "title": "Policy and Procedures",
+      "control_id": "AC-16",
+      "title": "Security and Privacy Attributes",
       "status": "GAP",
       "confidence": 0.0,
       "risk_score": 8.6,
       "risk_level": "HIGH",
       "evidence": [],
       "recommendation": "Document who may access which systems, and review those permissions regularly."
+    }
+  ],
+  "gaps": [
+    {
+      "control_id": "AC-1",
+      "title": "Policy and Procedures",
+      "status": "MET",
+      "confidence": 0.7,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "PWD-002"
+      ],
+      "recommendation": "In place - keep it that way: document who may access which systems, and review those permissions regularly."
     },
     {
       "control_id": "AC-11",
@@ -196,11 +198,11 @@
       "control_id": "AC-2",
       "title": "Account Management",
       "status": "MET",
-      "confidence": 0.85,
+      "confidence": 0.95,
       "risk_score": 0.5,
       "risk_level": "LOW",
       "evidence": [
-        "PWD-001",
+        "EVT-4672-001",
         "ADG-001",
         "ADS-001"
       ],
@@ -249,18 +251,20 @@
     {
       "control_id": "AC-5",
       "title": "Separation of Duties",
-      "status": "GAP",
-      "confidence": 0.0,
-      "risk_score": 8.6,
-      "risk_level": "HIGH",
-      "evidence": [],
-      "recommendation": "Document who may access which systems, and review those permissions regularly."
+      "status": "MET",
+      "confidence": 0.75,
+      "risk_score": 0.5,
+      "risk_level": "LOW",
+      "evidence": [
+        "ADG-001"
+      ],
+      "recommendation": "In place - keep it that way: document who may access which systems, and review those permissions regularly."
     },
     {
       "control_id": "AC-6",
       "title": "Least Privilege",
       "status": "MET",
-      "confidence": 0.87,
+      "confidence": 0.9,
       "risk_score": 0.5,
       "risk_level": "LOW",
       "evidence": [
@@ -273,14 +277,15 @@
       "control_id": "AC-7",
       "title": "Unsuccessful Logon Attempts",
       "status": "MET",
-      "confidence": 0.92,
+      "confidence": 1.0,
       "risk_score": 0.5,
       "risk_level": "LOW",
       "evidence": [
         "EVT-4625-001",
         "EVT-4740-001",
         "BF-001",
-        "PWD-002"
+        "PWD-002",
+        "ADS-001"
       ],
       "recommendation": "In place - keep it that way: lock an account automatically after five failed sign-in attempts."
     },
@@ -327,18 +332,21 @@
     {
       "control_id": "AU-12",
       "title": "Audit Record Generation",
-      "status": "GAP",
-      "confidence": 0.0,
-      "risk_score": 7.1,
-      "risk_level": "HIGH",
-      "evidence": [],
-      "recommendation": "Turn on logging, keep the logs, and have someone look at them."
+      "status": "MET",
+      "confidence": 0.95,
+      "risk_score": 0.4,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4625-001",
+        "EVT-4740-001"
+      ],
+      "recommendation": "In place - keep it that way: turn on logging, keep the logs, and have someone look at them."
     },
     {
       "control_id": "AU-2",
       "title": "Event Logging",
       "status": "MET",
-      "confidence": 0.71,
+      "confidence": 0.9,
       "risk_score": 0.4,
       "risk_level": "LOW",
       "evidence": [
@@ -380,14 +388,11 @@
       "control_id": "AU-6",
       "title": "Audit Record Review, Analysis, and Reporting",
       "status": "MET",
-      "confidence": 0.78,
+      "confidence": 0.75,
       "risk_score": 0.4,
       "risk_level": "LOW",
       "evidence": [
-        "EVT-4625-001",
-        "EVT-4740-001",
-        "BF-001",
-        "PWD-002"
+        "BF-001"
       ],
       "recommendation": "In place - keep it that way: have someone review security logs weekly, or forward them to a service that reviews them for you."
     },
@@ -675,7 +680,7 @@
       "control_id": "IA-5",
       "title": "Authenticator Management",
       "status": "MET",
-      "confidence": 0.91,
+      "confidence": 0.85,
       "risk_score": 0.5,
       "risk_level": "LOW",
       "evidence": [
@@ -746,12 +751,14 @@
     {
       "control_id": "IR-4",
       "title": "Incident Handling",
-      "status": "GAP",
-      "confidence": 0.0,
-      "risk_score": 6.6,
-      "risk_level": "MEDIUM",
-      "evidence": [],
-      "recommendation": "Write a one-page incident response plan that says who to call and what to do first."
+      "status": "PARTIAL",
+      "confidence": 0.6,
+      "risk_score": 3.9,
+      "risk_level": "LOW",
+      "evidence": [
+        "EVT-4740-001"
+      ],
+      "recommendation": "Partially in place - finish and document it: write a one-page incident response plan that says who to call and what to do first."
     },
     {
       "control_id": "IR-5",
@@ -1156,14 +1163,12 @@
     {
       "control_id": "PS-4",
       "title": "Personnel Termination",
-      "status": "PARTIAL",
-      "confidence": 0.61,
-      "risk_score": 2.8,
-      "risk_level": "LOW",
-      "evidence": [
-        "ADS-001"
-      ],
-      "recommendation": "Partially in place - finish and document it: disable all accounts and collect equipment on an employee's or volunteer's last day."
+      "status": "GAP",
+      "confidence": 0.0,
+      "risk_score": 4.8,
+      "risk_level": "MEDIUM",
+      "evidence": [],
+      "recommendation": "Disable all accounts and collect equipment on an employee's or volunteer's last day."
     },
     {
       "control_id": "PS-5",
@@ -1669,14 +1674,12 @@
       "control_id": "SI-4",
       "title": "System Monitoring",
       "status": "MET",
-      "confidence": 0.74,
+      "confidence": 0.85,
       "risk_score": 0.4,
       "risk_level": "LOW",
       "evidence": [
         "EVT-4625-001",
-        "EVT-4740-001",
-        "BF-001",
-        "PWD-002"
+        "BF-001"
       ],
       "recommendation": "In place - keep it that way: enable alerting for unusual sign-ins and privilege changes so someone finds out quickly."
     },

@@ -38,6 +38,36 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
+
+# ---------------------------------------------------------------------------
+# Retry policy
+# ---------------------------------------------------------------------------
+# Free tiers rate-limit (429) and shed load (503) as a matter of routine, and
+# an audit is a batch of nine or so calls, so one transient refusal must not
+# throw away the whole run. These statuses are retried with exponential
+# backoff; everything else fails immediately, because a 400 or a 404 will fail
+# identically no matter how many times it is sent.
+
+MAX_ATTEMPTS = 4
+BACKOFF_SECONDS = 2.0
+RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+
+# A timeout or a dropped connection carries no status code at all, so status
+# alone would let the most ordinary transient failure through unretried.
+# Matched by class name to avoid importing a provider SDK just to catch it.
+RETRY_EXCEPTIONS = frozenset({
+    "APITimeoutError", "APIConnectionError", "APIConnectionTimeoutError",
+    "InternalServerError", "RateLimitError", "ConnectionError", "TimeoutError",
+})
+
+# These mean the configuration is wrong, not that the provider is busy.
+CONFIG_STATUS = frozenset({401, 403, 404})
+
+# How long one request may take before it is treated as a timeout. The SDK
+# default is ten minutes, which for a nine-call batch means a single wedged
+# request can hang the whole audit well past anyone's patience.
+REQUEST_TIMEOUT_SECONDS = 90.0
 
 # ---------------------------------------------------------------------------
 # Provider table
@@ -63,7 +93,11 @@ PROVIDERS: dict[str, dict[str, str]] = {
     },
     "gemini": {
         "kind": "openai",
-        "model": "gemini-flash-latest",
+        # The lite alias on purpose: on the AI Studio free tier the full Flash
+        # models answer 503 immediately - there is no free capacity for them -
+        # while the lite ones serve normally. Override with LLM_MODEL if you
+        # are on a paid Google project.
+        "model": "gemini-flash-lite-latest",
         "key_env": "GEMINI_API_KEY",
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "console": "https://aistudio.google.com",
@@ -123,6 +157,8 @@ class LLMClient:
         self.kind = spec["kind"]
         self.model = model or os.getenv("LLM_MODEL") or spec["model"]
         self.base_url = spec["base_url"]
+        self.key_env = spec["key_env"]
+        self.console = spec["console"]
 
         self.api_key = os.getenv(spec["key_env"]) if spec["key_env"] else "not-needed"
         if not self.api_key:
@@ -145,7 +181,13 @@ class LLMClient:
                     "The 'anthropic' package is required for LLM_PROVIDER=anthropic. "
                     "Install it with: pip install anthropic"
                 ) from exc
-            return anthropic.Anthropic(api_key=self.api_key)
+            # max_retries=0: this class owns the retry policy, and letting the
+            # SDK retry underneath it would multiply the attempts silently.
+            return anthropic.Anthropic(
+                api_key=self.api_key,
+                timeout=REQUEST_TIMEOUT_SECONDS,
+                max_retries=0,
+            )
 
         try:
             from openai import OpenAI
@@ -156,7 +198,11 @@ class LLMClient:
                 "Install it with: pip install openai"
             ) from exc
 
-        kwargs = {"api_key": self.api_key}
+        kwargs = {
+            "api_key": self.api_key,
+            "timeout": REQUEST_TIMEOUT_SECONDS,
+            "max_retries": 0,   # see the note in _build_client's anthropic branch
+        }
         if self.base_url:
             kwargs["base_url"] = self.base_url
         return OpenAI(**kwargs)
@@ -169,7 +215,56 @@ class LLMClient:
 
         Deliberately minimal: both callers want a single string back, and
         keeping the surface this small is what lets a stub stand in for it.
+
+        Transient provider failures are retried with exponential backoff.
+        Configuration failures are translated into an LLMConfigError that says
+        what to change, rather than surfacing a bare status code.
         """
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                return self._request(system, user, max_tokens)
+            except Exception as exc:
+                status = getattr(exc, "status_code", None)
+
+                if status in CONFIG_STATUS:
+                    raise self._explain(status) from exc
+
+                transient = (
+                    status in RETRY_STATUS
+                    or type(exc).__name__ in RETRY_EXCEPTIONS
+                )
+                if transient and attempt < MAX_ATTEMPTS:
+                    delay = BACKOFF_SECONDS * (2 ** (attempt - 1))
+                    reason = status if status is not None else type(exc).__name__
+                    print(
+                        f"   [{self.describe()}] provider returned {reason}; "
+                        f"retrying in {delay:.0f}s "
+                        f"(attempt {attempt} of {MAX_ATTEMPTS - 1})"
+                    )
+                    time.sleep(delay)
+                    continue
+
+                raise
+
+        # Unreachable: the final attempt either returns or raises.
+        raise LLMConfigError("exhausted retries without a result")
+
+    def _explain(self, status: int) -> LLMConfigError:
+        """Turn a bare 401/403/404 into something actionable."""
+        if status == 404:
+            return LLMConfigError(
+                f"{self.provider} has no model called '{self.model}'. "
+                "Model names are retired regularly, especially on the free "
+                f"providers - check the current list at {self.console} and set "
+                "LLM_MODEL in .env (or pass --model) to one that exists."
+            )
+        return LLMConfigError(
+            f"{self.provider} rejected the credentials in {self.key_env} "
+            f"({status}). Check the key is current and has access to "
+            f"'{self.model}', or generate a new one at {self.console}."
+        )
+
+    def _request(self, system: str, user: str, max_tokens: int) -> str:
         if self.kind == "anthropic":
             # No temperature here on purpose: current Claude models reject
             # sampling parameters, and the system prompt already pins the
