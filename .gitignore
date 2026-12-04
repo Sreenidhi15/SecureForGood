@@ -27,6 +27,9 @@ reports/*.json
 .idea/
 *.swp
 
+# Test runner
+.pytest_cache/
+
 # OS
 .DS_Store
 Thumbs.db
