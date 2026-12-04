@@ -341,7 +341,7 @@ SecureForGood/
 - `.env` is git-ignored and `.env.example` ships only placeholders. No key, password or domain name belongs in this repository.
 - The Active Directory scanner needs read access only. Point it at a read-only service account, never a Domain Admin.
 - A real scan writes live account names, host names and IP addresses into `data/` and `reports/`. Both are git-ignored for that reason; treat their contents as sensitive.
-- The audit sends finding descriptions to whichever provider is configured. Choose it accordingly: free tiers may train on what they receive, and `LLM_PROVIDER=ollama` keeps every finding on the machine.
+- The audit sends finding descriptions to Gemini. Free tiers may train on what they receive, so audit a real network only from an endpoint whose terms you have read.
 - The test suite never contacts a provider, so CI never needs a key.
 
 ---
