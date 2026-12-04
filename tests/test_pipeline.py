@@ -6,7 +6,11 @@ a temporary directory, with no API key and no network, and checks that both
 reports come out - the JSON for technical teams and the PDF for directors.
 """
 
+import base64
 import json
+import re
+import zlib
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -102,6 +106,88 @@ def test_the_two_reports_describe_the_same_audit(pipeline_run):
     report = json.loads(json_path.read_text())
     gaps = json.loads((tmp_path / "data" / "gaps.json").read_text())
     assert report["summary"] == gaps["summary"]
+
+
+# ---------------------------------------------------------------------------
+# When the report was generated
+# ---------------------------------------------------------------------------
+# An audit is evidence, so it has to say which moment it describes, and every
+# place naming that moment has to name the same one. The filename, the JSON
+# field, the cover and the page footers used to come from separate clock
+# readings, and a run crossing midnight UTC disagreed with itself about the
+# date.
+
+_STAMP = re.compile(r"\d{2} \w+ \d{4}(?: at)? \d{2}:\d{2} UTC")
+
+
+def _pdf_text(path) -> str:
+    """
+    The text actually drawn into the PDF.
+
+    Decoded by hand rather than with a PDF library, so the suite keeps its only
+    dependency on ReportLab - the thing under test.
+    """
+    out = []
+    for match in re.finditer(rb"stream\r?\n(.*?)endstream", path.read_bytes(), re.S):
+        try:
+            out.append(zlib.decompress(
+                base64.a85decode(match.group(1).strip(), adobe=True)
+            ).decode("latin-1"))
+        except Exception:        # not every stream is text - images are not
+            continue
+    return "".join(out)
+
+
+def test_the_json_report_records_when_it_was_generated(pipeline_run):
+    tmp_path, _, _ = pipeline_run
+    report = json.loads(next((tmp_path / "reports").glob("audit_report_*.json")).read_text())
+
+    stamped = datetime.fromisoformat(report["report_generated_at"])
+    assert stamped.tzinfo is not None, "a bare local time cannot be lined up with a log"
+    assert abs(datetime.now(timezone.utc) - stamped) < timedelta(minutes=5)
+
+
+def test_the_filename_and_the_json_agree_on_the_moment(pipeline_run):
+    tmp_path, _, _ = pipeline_run
+    json_path = next((tmp_path / "reports").glob("audit_report_*.json"))
+
+    stamped = datetime.fromisoformat(json.loads(json_path.read_text())["report_generated_at"])
+    assert json_path.stem.endswith(stamped.strftime("%Y%m%d_%H%M%S"))
+
+
+def test_the_analysis_time_is_kept_alongside_the_report_time(pipeline_run):
+    """Re-rendering a report from stored gaps makes the two differ."""
+    tmp_path, _, _ = pipeline_run
+    report = json.loads(next((tmp_path / "reports").glob("audit_report_*.json")).read_text())
+    assert "generated_at" in report
+    assert "report_generated_at" in report
+
+
+def test_every_page_carries_the_generation_stamp(pipeline_run):
+    """A page gets printed and forwarded alone, and must still identify its run."""
+    tmp_path, _, _ = pipeline_run
+    pdf_path = next((tmp_path / "reports").glob("audit_report_*.pdf"))
+
+    pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf_path.read_bytes()))
+    assert pages > 1
+
+    # Spacing-tolerant: the footer is drawn as one string, and how wide the
+    # separator is set is a styling choice the test should not pin down.
+    footers = re.findall(r"UTC\s*\|\s*Page \d+", _pdf_text(pdf_path))
+    assert len(footers) == pages
+
+
+def test_the_cover_and_the_footer_name_the_same_moment(pipeline_run):
+    tmp_path, _, _ = pipeline_run
+    pdf_path = next((tmp_path / "reports").glob("audit_report_*.pdf"))
+
+    found = set(_STAMP.findall(_pdf_text(pdf_path)))
+    assert found, "no generation stamp was drawn into the PDF at all"
+
+    # Two spellings are expected - "04 December 2026 at 03:17 UTC" on the cover
+    # and "04 Dec 2026 03:17 UTC" in the footer - but only one clock time.
+    times = {stamp.split()[-2] for stamp in found}
+    assert len(times) == 1, "the cover and the footer disagree: %s" % sorted(found)
 
 
 # ---------------------------------------------------------------------------

@@ -258,7 +258,7 @@ Every run writes both `reports/audit_report_<timestamp>.json` and the matching `
 python -m pytest
 ```
 
-134 tests covering the provider adapter and its retry policy, the finding schema, the scanners' mock mode and their fallback when the Security log is refused, the synthetic generator, the control mapper's normalisation and caching, risk scoring, remediation guidance, gap analysis, and an end-to-end pipeline run asserting that both report formats appear and that the PDF is a real PDF.
+139 tests covering the provider adapter and its retry policy, the finding schema, the scanners' mock mode and their fallback when the Security log is refused, the synthetic generator, the control mapper's normalisation and caching, risk scoring, remediation guidance, gap analysis, and an end-to-end pipeline run asserting that both report formats appear, that the PDF is a real PDF, and that the filename, the JSON, the cover and every page footer name one generation time.
 
 The suite is hermetic: it injects a stub in place of the model, so it needs no API key, no network and no Windows dependency, and costs nothing to run. CI runs it on Python 3.10, 3.11 and 3.12.
 

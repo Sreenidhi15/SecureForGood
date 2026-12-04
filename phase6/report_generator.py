@@ -287,10 +287,28 @@ and no other keys:
 class PDFBuilder:
     """Builds the formatted PDF report using ReportLab."""
 
-    def __init__(self, output_path: str):
+    def __init__(self, output_path: str, generated_at: datetime | None = None):
         self.output_path = output_path
+        # Passed in rather than read from the clock here, so the cover, every
+        # page footer, the JSON report and the filename all name one moment.
+        # Three separate datetime.now() calls used to drift, and a run that
+        # straddled midnight UTC put one date in the filename and another on
+        # the cover.
+        self.generated_at = generated_at or datetime.now(timezone.utc)
         self.styles      = getSampleStyleSheet()
         self._add_custom_styles()
+
+    def _stamp(self, long_form: bool = False) -> str:
+        """
+        When this report was generated, to the minute, in UTC.
+
+        An audit is evidence: "December 04, 2026" cannot distinguish two runs
+        on the same day, and without a zone a reader cannot line the report up
+        against the event log it came from. UTC rather than local time because
+        the log timestamps are UTC too.
+        """
+        fmt = "%d %B %Y at %H:%M UTC" if long_form else "%d %b %Y %H:%M UTC"
+        return self.generated_at.strftime(fmt)
 
     def _add_custom_styles(self):
         s = self.styles
@@ -357,7 +375,13 @@ class PDFBuilder:
             inch, 0.60 * inch,
             "SecureForGood compliance audit - contains security findings, handle as confidential",
         )
-        canvas.drawRightString(letter[0] - inch, 0.60 * inch, "Page %d" % doc.page)
+        # The stamp repeats on every page because pages get printed, screenshot
+        # and forwarded one at a time, and a page out of context should still
+        # say which run it came from.
+        canvas.drawRightString(
+            letter[0] - inch, 0.60 * inch,
+            "%s  |  Page %d" % (self._stamp(), doc.page),
+        )
         canvas.restoreState()
 
     # ------------------------------------------------------------------
@@ -676,7 +700,7 @@ class PDFBuilder:
         )
         styles = self.styles
         story  = []
-        now    = datetime.now(timezone.utc).strftime("%B %d, %Y")
+        now    = self._stamp(long_form=True)
         summary = gap_report["summary"]
         baseline = gap_report["baseline"].upper()
 
@@ -831,7 +855,14 @@ class ReportGenerator:
         with open(self.gaps_path) as f:
             gap_report = json.load(f)
 
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        # One clock reading for the whole report: filename, JSON and PDF.
+        generated_at = datetime.now(timezone.utc)
+        timestamp    = generated_at.strftime("%Y%m%d_%H%M%S")
+
+        # Distinct from the gap report's own 'generated_at', which records when
+        # the analysis ran. Re-rendering a report from stored gaps is allowed,
+        # and then the two differ - so both are kept.
+        gap_report["report_generated_at"] = generated_at.isoformat()
 
         # Write structured JSON report
         json_path = self.output_dir / f"audit_report_{timestamp}.json"
@@ -849,7 +880,7 @@ class ReportGenerator:
               % (len(explanations), len(gap_report.get("priorities") or [])))
 
         pdf_path = self.output_dir / f"audit_report_{timestamp}.pdf"
-        builder  = PDFBuilder(str(pdf_path))
+        builder  = PDFBuilder(str(pdf_path), generated_at=generated_at)
         builder.build(gap_report, summary, explanations)
         print(f"[+] PDF report written to {pdf_path}")
 
