@@ -69,10 +69,34 @@ phase1/
 
 Reads Windows Security Event Logs and Active Directory configurations, extracts structured security findings as normalized JSON. Covers failed logons (4625), privilege escalation (4672), policy changes (4719), account lockouts (4740), password policy, and AD group memberships. Runs in mock mode on non-Windows systems for testing.
 
+Without a Windows domain to scan, `finding_generator.py` invents a plausible
+one instead, so the pipeline can be exercised by anyone. Five profiles describe
+different kinds of organization, and a seed makes any of them reproducible:
+
+```bash
+python phase2/finding_generator.py --list-profiles
+python phase2/finding_generator.py --profile breached --seed 7
+```
+
+| Profile | What it simulates |
+|---|---|
+| `small-office` | A ten-person nonprofit office. Ordinary neglect, no attack. |
+| `clinic` | A community health clinic: shared kiosks, high staff turnover. |
+| `legal-aid` | A legal aid office holding case files. Tight on staff and budget. |
+| `breached` | An attack in progress. Noisy and urgent. |
+| `well-run` | A well-managed office - few findings, mostly minor. |
+
+Every address it emits is from an RFC 5737 documentation range
+(192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24), which cannot be routed and can
+never belong to a real organization. Generated findings are therefore safe to
+commit, paste into an issue, or send to a model. Account and host names are
+fictional for the same reason.
+
 ```
 phase2/
   event_log_scanner.py
   ad_scanner.py
+  finding_generator.py   # synthetic findings, for testing without Windows
   finding_schema.py
 ```
 
@@ -140,11 +164,27 @@ phase5/
 ### Phase 6 - Intelligence Report Generator
 
 The model writes a plain-English executive summary aimed at readers with no
-technical background, and the generator renders **both formats from the same
-gap report**: structured JSON for technical teams, and a PDF for nonprofit
-directors and board members. PDF sections are Executive Summary, Compliance
-Scorecard, Priority Remediation, and Gap Analysis Detail with color-coded risk
-levels. An empty summary is an error, not a blank page.
+technical background, plus one "why this matters" sentence per priority action -
+a concrete consequence rather than a restatement of the requirement. Both come
+from two model calls for the whole report, not one per item.
+
+The generator renders **both formats from the same gap report**: structured JSON
+for technical teams, and a PDF built to be read in layers by someone who has
+never seen a compliance report before.
+
+| Page | What it does |
+|---|---|
+| Cover | One number - the compliance score - as a dial, with what it is a number of, and a plain statement that a low score is the normal starting point. |
+| Executive summary | The model's three paragraphs, plus a "how to read this report" box explaining what the statuses and the risk score actually mean. |
+| Where the weaknesses are | A bar chart of the areas with the most unmet requirements. |
+| What to fix first | Ten cards: rank, risk colour, the control in plain language, why it matters, what to do. |
+| Compliance by area | All 20 NIST control families, weakest first, with a one-line description of each. |
+| Full detail | Every unmet control, for the technical reader. |
+| Glossary | Control, baseline, status, confidence, risk score - defined in plain terms. |
+
+An empty summary is an error, not a blank page. A failure to produce the "why
+this matters" lines is not: the report drops them and keeps the audit, which
+cost real API calls to produce.
 
 ```
 phase6/
@@ -254,6 +294,14 @@ Override the provider for a single run without touching `.env`:
 python phase5/orchestrator.py --provider groq --baseline moderate --output reports/
 ```
 
+Audit a synthetic organization instead of scanning, which is how to try the
+project on any machine. This collapses the two scans and the merge into one
+generate step, so the run is four steps rather than six:
+
+```bash
+python phase5/orchestrator.py --profile breached --seed 7 --baseline moderate --output reports/
+```
+
 Hand the same six steps to a LangChain agent instead of running them in order:
 
 ```bash
@@ -271,8 +319,8 @@ demonstrable.
 python -m pytest
 ```
 
-98 tests covering the provider adapter, the finding schema, the scanners' mock
-mode, the control mapper's normalization and cache, risk scoring, remediation
+129 tests covering the provider adapter, the finding schema, the scanners' mock
+mode, the synthetic finding generator, the control mapper's normalization and cache, risk scoring, remediation
 guidance, gap analysis, and one end-to-end run of the whole pipeline that
 asserts both report formats come out and that the PDF is a real PDF. The suite
 is hermetic: it injects a stub in place of the model, so it needs no API key,
@@ -335,7 +383,7 @@ findings.
 ```
 SecureForGood/
   phase1/            NIST SP 800-53 catalog -> SQLite + FTS5
-  phase2/            Windows Event Log and Active Directory scanners
+  phase2/            Windows Event Log and AD scanners + synthetic finding generator
   phase3/            Provider adapter + LLM control mapper
   phase4/            Gap analysis, risk scoring, remediation guidance
   phase5/            Pipeline orchestrator (direct and agentic modes)
@@ -375,6 +423,7 @@ SecureForGood/
 - [x] Phase 6: JSON and PDF intelligence report generation
 - [x] Test suite and GitHub Actions CI (tests on Python 3.10-3.12 plus an end-to-end pipeline run)
 - [x] Provider-agnostic model adapter: Claude, Groq, Gemini, OpenRouter, OpenAI or local Ollama
+- [x] Synthetic finding generator so the project can be tried without a Windows domain
 - [ ] Stretch: ISO 27001 and SOC 2 dual-mapping support
 
 ---

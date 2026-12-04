@@ -93,6 +93,25 @@ def step_merge_findings() -> str:
     return f"Merged {len(combined)} total findings into {out}"
 
 
+def step_generate_findings(profile: str, seed=None, count=None) -> str:
+    """
+    Stand in for Phases 2's scanners with synthetic findings.
+
+    This is how someone without a domain-joined Windows machine audits a
+    plausible organization rather than the one fixed set of mock findings the
+    scanners fall back to.
+    """
+    from phase2.finding_generator import FindingGenerator
+
+    generator = FindingGenerator(profile=profile, seed=seed, count=count)
+    findings = generator.generate_dicts()
+
+    out = DATA_DIR / "findings.json"
+    _write_json(out, findings)
+    detail = f"profile '{profile}'" + (f", seed {seed}" if seed is not None else "")
+    return f"Generated {len(findings)} synthetic findings ({detail}) into {out}"
+
+
 def step_control_mapping(client=None) -> str:
     """Map every finding to NIST SP 800-53 controls using the model."""
     from phase3.control_mapper import ControlMapper
@@ -142,22 +161,37 @@ def step_report_generation(output_dir: str = "reports", client=None) -> str:
 # ---------------------------------------------------------------------------
 
 def run_pipeline(baseline: str = "moderate", output_dir: str = "reports",
-                 hours: int = 24, client=None) -> dict:
+                 hours: int = 24, client=None,
+                 profile: str | None = None, seed=None, count=None) -> dict:
     """
-    Runs all six steps in order. The model is called in steps 4 and 6.
+    Runs the pipeline in order. The model is called in the mapping and report
+    steps.
 
     client: an LLMClient, or anything exposing complete(system, user,
     max_tokens) -> str. Left as None, each phase builds its own from .env.
+
+    profile: generate synthetic findings for that kind of organization instead
+    of scanning. The two scan steps and the merge collapse into one generate
+    step, so the run is four steps rather than six.
+
     Returns a dict of step label -> result line.
     """
-    steps = [
-        ("1/6  Event Log scan   ", lambda: step_event_log_scan(hours)),
-        ("2/6  Active Directory ", step_ad_scan),
-        ("3/6  Merge findings   ", step_merge_findings),
-        ("4/6  Control mapping  ", lambda: step_control_mapping(client)),
-        ("5/6  Gap analysis     ", lambda: step_gap_analysis(baseline)),
-        ("6/6  Report generation", lambda: step_report_generation(output_dir, client)),
-    ]
+    if profile:
+        steps = [
+            ("1/4  Generate findings", lambda: step_generate_findings(profile, seed, count)),
+            ("2/4  Control mapping  ", lambda: step_control_mapping(client)),
+            ("3/4  Gap analysis     ", lambda: step_gap_analysis(baseline)),
+            ("4/4  Report generation", lambda: step_report_generation(output_dir, client)),
+        ]
+    else:
+        steps = [
+            ("1/6  Event Log scan   ", lambda: step_event_log_scan(hours)),
+            ("2/6  Active Directory ", step_ad_scan),
+            ("3/6  Merge findings   ", step_merge_findings),
+            ("4/6  Control mapping  ", lambda: step_control_mapping(client)),
+            ("5/6  Gap analysis     ", lambda: step_gap_analysis(baseline)),
+            ("6/6  Report generation", lambda: step_report_generation(output_dir, client)),
+        ]
 
     results = {}
     for label, fn in steps:
@@ -278,6 +312,14 @@ def main():
                         help="Override the provider's default model")
     parser.add_argument("--agentic", action="store_true",
                         help="Let a LangChain agent drive the six steps instead of running them in order")
+    parser.add_argument("--profile", type=str, default=None,
+                        help="Audit a synthetic organization instead of scanning: "
+                             "small-office, clinic, legal-aid, breached, well-run "
+                             "(see: python phase2/finding_generator.py --list-profiles)")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Seed for --profile, so the same organization comes back")
+    parser.add_argument("--count", type=int, default=None,
+                        help="How many synthetic findings to generate with --profile")
     args = parser.parse_args()
 
     if args.provider:
@@ -292,14 +334,17 @@ def main():
     print("=" * 72)
     print("  SecureForGood - compliance audit pipeline")
     print(f"  Model: {client.describe()}   Baseline: {args.baseline}   Output: {args.output}")
-    print(f"  Mode:  {'agentic (LangChain)' if args.agentic else 'direct'}")
+    print(f"  Mode:  {'agentic (LangChain)' if args.agentic else 'direct'}"
+          + (f"   Findings: synthetic ({args.profile})" if args.profile
+             else "   Findings: scanned"))
     print("=" * 72)
 
     if args.agentic:
         output = run_agentic_pipeline(args.baseline, args.output)
         print(f"\n[+] Pipeline complete.\n{output}")
     else:
-        run_pipeline(args.baseline, args.output, args.hours, client=client)
+        run_pipeline(args.baseline, args.output, args.hours, client=client,
+                     profile=args.profile, seed=args.seed, count=args.count)
         print("\n[+] Pipeline complete.")
 
 

@@ -16,10 +16,16 @@ scored 10 MET / 1 PARTIAL / 147 GAP against the 158-control moderate baseline -
 6.3% compliance. A low number is the expected result for an organization that
 has never been audited; that is the point of the tool.
 
-| File | What it is |
-|---|---|
-| [`sample_audit_report.pdf`](sample_audit_report.pdf) | The PDF written for nonprofit directors and board members: executive summary, compliance scorecard, priority remediation list, and the full gap table with color-coded risk levels. |
-| [`sample_audit_report.json`](sample_audit_report.json) | The same audit as structured data for technical teams: every required control with its status, confidence, evidence, risk score and recommendation. |
+The PDF is 12 pages: a cover with the compliance dial, the executive summary and
+a how-to-read primer, a chart of the weakest areas, ten priority cards with a
+"why this matters" line each, all 20 control families, the full gap table, and a
+glossary.
+
+To generate a *different* organization's report rather than this one:
+
+```bash
+python phase5/orchestrator.py --profile clinic --seed 42 --output reports/
+```
 
 ## Where the data comes from
 

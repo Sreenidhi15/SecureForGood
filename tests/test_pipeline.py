@@ -158,3 +158,48 @@ def test_a_provider_failure_surfaces_rather_than_producing_a_half_report():
             "summary": {"met": 0, "partial": 0, "gap": 1, "compliance_pct": 0.0},
             "priorities": [], "gaps": [],
         })
+
+
+# ---------------------------------------------------------------------------
+# Auditing a synthetic organization instead of scanning
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def generated_run(tmp_path, monkeypatch, stub_llm):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(orchestrator, "DATA_DIR", tmp_path / "data")
+    results = orchestrator.run_pipeline(
+        baseline="moderate", output_dir="reports", client=stub_llm,
+        profile="clinic", seed=42,
+    )
+    return tmp_path, results, stub_llm
+
+
+def test_a_generated_audit_is_four_steps_not_six(generated_run):
+    """Generating replaces both scans and the merge."""
+    _, results, _ = generated_run
+    assert len(results) == 4
+    assert any("Generate" in label for label in results)
+
+
+def test_a_generated_audit_produces_both_reports(generated_run):
+    tmp_path, _, _ = generated_run
+    reports = tmp_path / "reports"
+    assert len(list(reports.glob("audit_report_*.json"))) == 1
+    pdf = next(reports.glob("audit_report_*.pdf")).read_bytes()
+    assert pdf.startswith(b"%PDF-")
+
+
+def test_the_model_mapped_the_generated_findings(generated_run):
+    tmp_path, _, stub = generated_run
+    findings = json.loads((tmp_path / "data" / "findings.json").read_text())
+    assert len(findings) == 12, "the clinic profile generates 12 findings"
+    mapping_calls = [c for c in stub.calls if "mapped_controls" in c["user"]]
+    assert len(mapping_calls) == len(findings)
+
+
+def test_a_generated_audit_needs_no_windows_dependency(generated_run):
+    """No pywin32, no ldap3, no domain controller - that is the whole point."""
+    tmp_path, _, _ = generated_run
+    assert not (tmp_path / "data" / "findings_evtlog.json").exists()
+    assert not (tmp_path / "data" / "findings_ad.json").exists()

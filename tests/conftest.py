@@ -89,6 +89,9 @@ class StubLLM:
         # A mapping prompt asks for a JSON object with mapped_controls.
         if "mapped_controls" in user:
             return json.dumps(self._mapping_for(user))
+        # The report asks for one "why this matters" line per priority.
+        if "why_it_matters" in user:
+            return json.dumps(self._explanations_for(user))
         return _SUMMARY
 
     # ------------------------------------------------------------------
@@ -110,6 +113,17 @@ class StubLLM:
                 {"control_id": cid, "confidence": conf, "rationale": why}
                 for cid, conf, why in chosen
             ],
+        }
+
+
+    @staticmethod
+    def _explanations_for(prompt: str) -> dict:
+        ids = re.findall(r'- id "([^"]+)"', prompt)
+        return {
+            "why_it_matters": {
+                cid: f"Without this, an intruder has an unguarded route in ({cid})."
+                for cid in ids
+            }
         }
 
 
