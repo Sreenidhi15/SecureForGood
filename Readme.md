@@ -169,34 +169,20 @@ Every address it emits comes from a range IANA reserves for documentation — 19
 
 ---
 
-## Choosing a model provider
+## The model
 
-Phases 3 and 6 reach the model through one adapter, `phase3/llm_client.py`, so the provider is a setting rather than a rewrite. Set `LLM_PROVIDER` in `.env`:
+Phases 3 and 6 need a language model: Phase 3 maps each finding to its controls, Phase 6 writes the executive summary. Both go through one adapter, `phase3/llm_client.py`.
 
-| `LLM_PROVIDER` | Default model | Key from | Notes |
-|---|---|---|---|
-| `anthropic` *(default)* | `claude-opus-5-5` | [platform.claude.com](https://platform.claude.com) | Paid. API billing is separate from a Claude.ai subscription — a Pro, Team or Education seat does **not** include it |
-| `groq` | `llama-3.3-70b-versatile` | [console.groq.com/keys](https://console.groq.com/keys) | Free tier, no card required. The recommended way to develop against this project |
-| `gemini` | `gemini-flash-lite-latest` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Free tier, any Google account. The *lite* model deliberately: on the free tier the full Flash models return `503` immediately, having no free capacity |
-| `openrouter` | `meta-llama/llama-3.3-70b-instruct` | [openrouter.ai/keys](https://openrouter.ai/keys) | Many models behind one key |
-| `openai` | `gpt-4o` | [platform.openai.com](https://platform.openai.com/api-keys) | Paid |
-| `ollama` | `llama3.1` | — | Runs locally. No key, no network, nothing leaves the machine |
+This project uses **Google Gemini** (`gemini-flash-lite-latest`), on the free tier that any Google account can create a key for at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Put the key in `.env`:
 
-`LLM_MODEL` overrides the model for whichever provider is selected; `--provider` and `--model` override both for a single run.
+```
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your-key-here
+```
 
-### Why these defaults
+An audit is about nine calls, so a run costs nothing on that free tier. Rate limits, `5xx` responses and timeouts are retried with exponential backoff; a bad key or a retired model fails at once, naming what to change.
 
-A full audit is about nine model calls, so the cost difference between the cheapest and most capable model available is a fraction of a cent. Cost is therefore not the constraint, and the default is chosen on accuracy instead: mapping a finding to the right control is a judgment call, and a wrong mapping propagates silently into the gap analysis, the risk ranking and the board's to-do list. Spending a cent rather than a tenth of a cent to get that right is the correct trade for a document someone will act on.
-
-Groq is the recommendation for development because its free tier is generous enough (roughly 1,000 requests a day) to re-run the pipeline as often as you like while working on it. `ollama` exists for the organization whose findings cannot leave the building at all, at the cost of running a model yourself.
-
-Model names move, particularly on the free providers. If a run reports that a model does not exist, check the provider's current list and set `LLM_MODEL` rather than editing the table above.
-
-> **Before pointing this at a real network.** Free tiers generally reserve the right to train on what you send them, and a finding contains live account names, host names and IP addresses. Develop against a free provider using generated or mock findings; use a paid endpoint — or `ollama`, which sends nothing anywhere — for a real environment.
-
-### Reliability
-
-Free endpoints rate-limit and shed load as a matter of routine, and nine sequential calls give them nine chances to do it. The adapter retries `408`, `429` and `5xx` responses, along with timeouts, using exponential backoff. A `400` is never retried, since it will fail identically every time, and `401`, `403` and `404` are translated into a message naming the environment variable or the model to change rather than surfacing a bare status code.
+> **Before pointing this at a real network.** Free tiers generally reserve the right to train on what you send them, and a finding contains live account names, host names and IP addresses. Develop against generated or mock findings; for a real environment, use a paid endpoint or run a model locally.
 
 ---
 
@@ -207,7 +193,7 @@ Free endpoints rate-limit and shed load as a matter of routine, and nine sequent
 | Language | Python 3.10+ |
 | Compliance data | NIST SP 800-53 Rev 5 OSCAL JSON (public domain) |
 | Database | SQLite with FTS5 full-text search |
-| Model access | Claude by default; Groq, Gemini, OpenRouter, OpenAI or local Ollama through one adapter |
+| Model access | Google Gemini, through a provider-agnostic adapter |
 | Agent framework | LangChain |
 | Windows scanning | pywin32, ldap3 |
 | PDF generation | ReportLab |
@@ -220,7 +206,7 @@ Free endpoints rate-limit and shed load as a matter of routine, and nine sequent
 ### Prerequisites
 
 - Python 3.10 or later
-- An API key for one of the providers above, for Phases 3 and 6
+- A Gemini API key, for Phases 3 and 6 - free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
 - Windows 10/11 or Windows Server, only for live scanning — every other mode runs anywhere
 
 ### Installation
@@ -259,9 +245,6 @@ python phase5/orchestrator.py --baseline moderate --output reports/
 
 # Audit a synthetic organization instead - works anywhere
 python phase5/orchestrator.py --profile breached --seed 7 --output reports/
-
-# Override the provider for one run
-python phase5/orchestrator.py --provider groq --output reports/
 
 # Let a LangChain agent sequence the steps
 python phase5/orchestrator.py --agentic --output reports/
@@ -371,7 +354,7 @@ SecureForGood/
 - [x] Gap analysis with CVSS-aligned risk scoring
 - [x] LangChain agentic orchestration
 - [x] JSON and PDF report generation
-- [x] Provider-agnostic model adapter with retry and backoff
+- [x] Model adapter with retry, backoff and actionable configuration errors
 - [x] Synthetic finding generator, so the project can be tried without a Windows domain
 - [x] Test suite and GitHub Actions CI across Python 3.10 to 3.12
 - [ ] ISO 27001 and SOC 2 dual mapping

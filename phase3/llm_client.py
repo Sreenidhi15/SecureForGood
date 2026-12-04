@@ -125,7 +125,7 @@ PROVIDERS: dict[str, dict[str, str]] = {
     },
 }
 
-DEFAULT_PROVIDER = "anthropic"
+DEFAULT_PROVIDER = "gemini"
 
 
 class LLMConfigError(RuntimeError):
